@@ -1,0 +1,6 @@
+{
+  "appId": "my.edu.smkta.pelan3d",
+  "appName": "Pelan 3D SMKTA",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
