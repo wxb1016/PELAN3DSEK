@@ -1,0 +1,3579 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Pelan Interaktif 3D Bersepadu (Tapak & Laluan Kebakaran) — SMK Tengku Abdullah, Pekan Pahang (2026)</title>
+<style>
+  :root {
+    --bg-dark: #0f172a;
+    --panel-bg: rgba(15, 23, 42, 0.92);
+    --panel-border: rgba(148, 163, 184, 0.28);
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --accent-blue: #2563eb;
+    --accent-blue-hover: #1d4ed8;
+    --accent-yellow: #facc15;
+    --accent-cyan: #06b6d4;
+    --accent-emerald: #10b981;
+    --card-bg: rgba(30, 41, 59, 0.85);
+    --radius-lg: 14px;
+    --radius-md: 10px;
+    --radius-sm: 6px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body, html {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: linear-gradient(135deg, #0b1120 0%, #172554 50%, #0f172a 100%);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--text-main);
+    user-select: none;
+  }
+
+  #app {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  canvas#scene {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  canvas#scene:active {
+    cursor: grabbing;
+  }
+
+  #labelsOverlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 10;
+  }
+
+  /* =========================================================
+     LABEL BLOK 3D — KEKAL WARNA BIRU DALAM SEMUA KEADAAN
+     ========================================================= */
+  .block-3d-tag {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    pointer-events: auto;
+    cursor: pointer;
+    width: 38px;
+    border-radius: 5px;
+    overflow: hidden;
+    background: #2563eb;
+    border: 1.5px solid #0f172a;
+    box-shadow: 0 5px 12px rgba(0, 0, 0, 0.45);
+    text-align: center;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    user-select: none;
+  }
+
+  .block-3d-tag:hover {
+    background: #1d4ed8;
+    transform: translate(-50%, -106%) scale(1.1);
+    border-color: #ffffff;
+    z-index: 5;
+  }
+
+  .block-3d-tag.active {
+    background: #1d4ed8;
+    border: 2px solid #ffffff;
+    box-shadow: 0 0 16px rgba(250, 204, 21, 0.9);
+    transform: translate(-50%, -108%) scale(1.15);
+    z-index: 6;
+  }
+
+  .block-3d-tag.match {
+    background: #2563eb;
+    border: 2px solid #93c5fd;
+    box-shadow: 0 0 14px rgba(59, 130, 246, 0.85);
+    transform: translate(-50%, -105%) scale(1.08);
+    z-index: 5;
+  }
+
+  .block-3d-tag .tag-top {
+    background: #facc15;
+    color: #0f172a;
+    font-size: 7.5px;
+    font-weight: 900;
+    line-height: 1.25;
+    letter-spacing: 0.4px;
+  }
+
+  .block-3d-tag .tag-code {
+    color: #ffffff;
+    font-size: 14.5px;
+    font-weight: 900;
+    line-height: 1.3;
+    padding: 1px 0;
+  }
+
+  .block-3d-tag::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: -6px;
+    transform: translateX(-50%);
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 6px solid #0f172a;
+  }
+
+  /* =========================================================
+     LABEL TERAPUNG LALUAN KEBAKARAN & ZON BERKUMPUL
+     ========================================================= */
+  .fire-route-pill {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    background: rgba(6, 78, 59, 0.92);
+    border: 1.5px solid #34d399;
+    color: #ecfdf5;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 999px;
+    box-shadow: 0 0 14px rgba(16, 185, 129, 0.75);
+    white-space: nowrap;
+    letter-spacing: 0.3px;
+    z-index: 7;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+
+  .fire-route-pill.highlight-route {
+    background: #059669;
+    border-color: #fef08a;
+    color: #ffffff;
+    transform: translate(-50%, -50%) scale(1.14);
+    box-shadow: 0 0 20px rgba(52, 211, 153, 1);
+    z-index: 9;
+  }
+
+  .assembly-zone-tag {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    background: linear-gradient(135deg, #059669 0%, #047857 100%);
+    border: 2px solid #fef08a;
+    color: #ffffff;
+    padding: 6px 12px;
+    border-radius: 10px;
+    text-align: center;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55), 0 0 18px rgba(16, 185, 129, 0.7);
+    z-index: 8;
+    animation: pulseAssembly 2.2s infinite ease-in-out;
+  }
+
+  .assembly-zone-tag strong {
+    display: block;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+    color: #fef08a;
+  }
+
+  .assembly-zone-tag span {
+    display: block;
+    font-size: 9.5px;
+    font-weight: 700;
+    color: #ecfdf5;
+    margin-top: 1px;
+  }
+
+  @keyframes pulseAssembly {
+    0%, 100% { transform: translate(-50%, -50%) scale(1); }
+    50% { transform: translate(-50%, -54%) scale(1.04); }
+  }
+
+  .room-3d-callout {
+    position: absolute;
+    transform: translate(-50%, -125%);
+    pointer-events: none;
+    background: linear-gradient(135deg, #facc15 0%, #f59e0b 100%);
+    color: #0f172a;
+    border: 2px solid #0f172a;
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 11.5px;
+    font-weight: 900;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+    white-space: nowrap;
+    z-index: 10;
+    display: none;
+  }
+
+  .room-3d-callout span {
+    display: block;
+    font-size: 9px;
+    font-weight: 800;
+    color: #1e293b;
+    text-transform: uppercase;
+  }
+
+  .room-3d-callout::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: -7px;
+    transform: translateX(-50%);
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+    border-top: 7px solid #0f172a;
+  }
+
+  /* =========================================================
+     BAR ATAS & PENUKAR MOD PELAN
+     ========================================================= */
+  .top-header {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    z-index: 20;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    pointer-events: none;
+  }
+
+  .brand-card {
+    pointer-events: auto;
+    background: var(--panel-bg);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-lg);
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+  }
+
+  .school-crest {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: conic-gradient(from 180deg, #2563eb, #facc15, #10b981, #06b6d4, #2563eb);
+    padding: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .school-crest-inner {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: #0f172a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 10.5px;
+    color: #facc15;
+    letter-spacing: 0.5px;
+  }
+
+  .brand-text h1 {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    color: #ffffff;
+    line-height: 1.25;
+  }
+
+  .brand-text p {
+    font-size: 10.5px;
+    color: #cbd5e1;
+    margin-top: 2px;
+  }
+
+  .brand-badge {
+    display: inline-block;
+    background: linear-gradient(90deg, #2563eb, #059669);
+    color: #fff;
+    font-size: 9.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    margin-left: 5px;
+    vertical-align: middle;
+  }
+
+  /* Segmen Penukar Mod Utama (Pelan Tapak vs Laluan Kebakaran) */
+  .mode-switcher-group {
+    pointer-events: auto;
+    background: rgba(15, 23, 42, 0.95);
+    border: 1.5px solid rgba(96, 165, 250, 0.45);
+    border-radius: var(--radius-lg);
+    padding: 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+  }
+
+  .mode-tab-btn {
+    background: transparent;
+    color: #cbd5e1;
+    border: none;
+    border-radius: 10px;
+    padding: 7px 12px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+  }
+
+  .mode-tab-btn:hover {
+    color: #ffffff;
+    background: rgba(51, 65, 85, 0.6);
+  }
+
+  .mode-tab-btn.active-tapak {
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+    color: #ffffff;
+    box-shadow: 0 2px 10px rgba(37, 99, 235, 0.6);
+  }
+
+  .mode-tab-btn.active-fire {
+    background: linear-gradient(135deg, #059669 0%, #047857 100%);
+    color: #ffffff;
+    box-shadow: 0 2px 12px rgba(16, 185, 129, 0.65);
+  }
+
+  .camera-toolbar {
+    pointer-events: auto;
+    background: var(--panel-bg);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-lg);
+    padding: 5px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+    flex-wrap: wrap;
+  }
+
+  .tool-btn {
+    background: rgba(30, 41, 59, 0.9);
+    color: #e2e8f0;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: var(--radius-md);
+    padding: 6px 9px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.18s ease;
+    white-space: nowrap;
+  }
+
+  .tool-btn:hover {
+    background: #334155;
+    border-color: #60a5fa;
+    color: #ffffff;
+  }
+
+  .tool-btn.active {
+    background: var(--accent-blue);
+    border-color: #60a5fa;
+    color: #ffffff;
+    box-shadow: 0 0 12px rgba(37, 99, 235, 0.55);
+  }
+
+  .tool-btn.roof-hidden {
+    background: #d97706;
+    border-color: #fbbf24;
+    color: #ffffff;
+  }
+
+  .tool-btn.icon-only {
+    padding: 6px 10px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  /* =========================================================
+     PANEL BAWAH INTERAKTIF (DOCKED BOTTOM FOLDER / DRAWER)
+     ========================================================= */
+  .bottom-dock-panel {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    z-index: 22;
+    background: var(--panel-bg);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--panel-border);
+    border-radius: 16px;
+    padding: 10px 14px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: 0 -10px 35px rgba(0, 0, 0, 0.55);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), padding 0.25s ease;
+  }
+
+  .bottom-dock-panel.collapsed {
+    padding-bottom: 10px;
+  }
+
+  .bottom-dock-panel.collapsed .dock-body {
+    display: none;
+  }
+
+  .dock-header-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .dock-title-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .dock-title {
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--accent-yellow);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .dock-count-badge {
+    background: rgba(37, 99, 235, 0.28);
+    border: 1px solid rgba(96, 165, 250, 0.4);
+    color: #93c5fd;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    transition: all 0.2s ease;
+  }
+
+  .dock-count-badge.fire-badge {
+    background: rgba(16, 185, 129, 0.22);
+    border-color: rgba(52, 211, 153, 0.45);
+    color: #6ee7b7;
+  }
+
+  .dock-controls-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    justify-content: flex-end;
+    min-width: 240px;
+  }
+
+  .search-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 340px;
+  }
+
+  .search-box {
+    width: 100%;
+    background: rgba(15, 23, 42, 0.92);
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    border-radius: 999px;
+    padding: 7px 32px 7px 14px;
+    color: #f8fafc;
+    font-size: 12px;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .search-box:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22);
+  }
+
+  .clear-search-btn {
+    position: absolute;
+    right: 9px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    color: #94a3b8;
+    font-size: 13px;
+    cursor: pointer;
+    display: none;
+    padding: 2px 4px;
+  }
+
+  .clear-search-btn:hover {
+    color: #ffffff;
+  }
+
+  .search-results-dropdown {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    right: 0;
+    background: #0f172a;
+    border: 1.5px solid #3b82f6;
+    border-radius: var(--radius-md);
+    max-height: 240px;
+    overflow-y: auto;
+    z-index: 40;
+    box-shadow: 0 -12px 28px rgba(0, 0, 0, 0.75);
+    display: none;
+  }
+
+  .search-result-item {
+    padding: 8px 12px;
+    font-size: 11.5px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    transition: background 0.15s ease;
+  }
+
+  .search-result-item:hover {
+    background: #1e3a8a;
+  }
+
+  .search-result-badge {
+    background: #2563eb;
+    color: #ffffff;
+    border: 1px solid #60a5fa;
+    font-size: 9.5px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 5px;
+    flex-shrink: 0;
+  }
+
+  .dock-toggle-btn {
+    background: rgba(30, 41, 59, 0.95);
+    color: #f8fafc;
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    transition: all 0.18s ease;
+  }
+
+  .dock-toggle-btn:hover {
+    background: #2563eb;
+    border-color: #60a5fa;
+  }
+
+  .dock-body {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .block-ribbon-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .scroll-arrow-btn {
+    width: 30px;
+    height: 54px;
+    border-radius: 10px;
+    background: rgba(30, 41, 59, 0.95);
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    color: #f8fafc;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.16s ease;
+  }
+
+  .scroll-arrow-btn:hover {
+    background: #2563eb;
+    border-color: #60a5fa;
+  }
+
+  .block-grid {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 8px;
+    overflow-x: auto;
+    scroll-behavior: smooth;
+    padding: 3px 2px 5px;
+    flex: 1;
+    cursor: grab;
+  }
+
+  .block-grid:active {
+    cursor: grabbing;
+  }
+
+  .block-grid::-webkit-scrollbar {
+    height: 5px;
+  }
+  .block-grid::-webkit-scrollbar-track {
+    background: rgba(15, 23, 42, 0.5);
+    border-radius: 999px;
+  }
+  .block-grid::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.38);
+    border-radius: 999px;
+  }
+  .block-grid::-webkit-scrollbar-thumb:hover {
+    background: #60a5fa;
+  }
+
+  .block-btn {
+    background: var(--card-bg);
+    border: 1px solid rgba(148, 163, 184, 0.26);
+    border-radius: 11px;
+    min-width: 78px;
+    padding: 8px 10px 7px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .block-btn::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: var(--accent-yellow);
+    transition: height 0.18s ease;
+  }
+
+  .block-btn .b-sub {
+    font-size: 8.5px;
+    font-weight: 800;
+    color: #93c5fd;
+    letter-spacing: 0.5px;
+    margin-top: 2px;
+  }
+
+  .block-btn .b-code {
+    font-size: 16px;
+    font-weight: 900;
+    color: #ffffff;
+    line-height: 1.15;
+  }
+
+  .block-btn .b-meta {
+    font-size: 8.5px;
+    color: #94a3b8;
+    margin-top: 2px;
+    font-weight: 700;
+  }
+
+  .block-btn.fire-meta .b-meta {
+    color: #6ee7b7;
+  }
+
+  .block-btn:hover {
+    background: rgba(37, 99, 235, 0.38);
+    border-color: #60a5fa;
+    transform: translateY(-3px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+  }
+
+  .block-btn.active {
+    background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
+    border-color: #facc15;
+    transform: translateY(-3px);
+    box-shadow: 0 0 16px rgba(37, 99, 235, 0.75);
+  }
+
+  .block-btn.active .b-sub,
+  .block-btn.active .b-meta {
+    color: #fef08a;
+  }
+
+  .block-btn.search-hit {
+    background: rgba(37, 99, 235, 0.45);
+    border-color: #60a5fa;
+    box-shadow: 0 0 14px rgba(59, 130, 246, 0.65);
+  }
+
+  .block-btn.search-hit::before {
+    background: #38bdf8;
+  }
+
+  .block-btn.all-blocks-btn {
+    min-width: 158px;
+    flex-direction: row;
+    gap: 8px;
+    padding: 8px 14px;
+  }
+
+  .block-btn.all-blocks-btn::before {
+    background: linear-gradient(90deg, #3b82f6, #10b981);
+  }
+
+  .dock-footer-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-top: 6px;
+    border-top: 1px solid rgba(148, 163, 184, 0.16);
+    font-size: 10.5px;
+    color: #cbd5e1;
+  }
+
+  .legend-inline {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+
+  .dot.glow-route {
+    background: #10b981;
+    box-shadow: 0 0 8px #34d399;
+    border: 1px solid #a7f3d0;
+  }
+
+  .dock-preview-hint {
+    color: #93c5fd;
+    font-weight: 600;
+    font-size: 10.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 500px;
+  }
+
+  /* =========================================================
+     PANEL MAKLUMAT TERPERINCI BLOK & ARAHAN LALUAN KEBAKARAN
+     ========================================================= */
+  .info-panel {
+    position: absolute;
+    right: 12px;
+    top: 76px;
+    width: 395px;
+    max-height: calc(100% - 235px);
+    z-index: 19;
+    background: var(--panel-bg);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(250, 204, 21, 0.45);
+    border-radius: var(--radius-lg);
+    padding: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    box-shadow: 0 14px 35px rgba(0, 0, 0, 0.52);
+    overflow-y: auto;
+    transition: opacity 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+  }
+
+  .info-panel.fire-theme {
+    border-color: rgba(52, 211, 153, 0.5);
+  }
+
+  .info-panel.hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(20px);
+  }
+
+  .info-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+    padding-bottom: 9px;
+  }
+
+  .info-badge-block {
+    background: #2563eb;
+    border-top: 4px solid #facc15;
+    border-radius: 6px;
+    padding: 4px 10px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+
+  .info-badge-block span {
+    display: block;
+    font-size: 8.5px;
+    font-weight: 800;
+    color: #fef08a;
+  }
+
+  .info-badge-block strong {
+    display: block;
+    font-size: 18px;
+    font-weight: 900;
+    color: #fff;
+    line-height: 1.1;
+  }
+
+  .info-title-wrap h2 {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #ffffff;
+  }
+
+  .info-title-wrap p {
+    font-size: 11px;
+    color: #94a3b8;
+    margin-top: 2px;
+  }
+
+  .close-btn {
+    background: rgba(51, 65, 85, 0.7);
+    border: none;
+    color: #cbd5e1;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    font-size: 15px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .close-btn:hover {
+    background: #2563eb;
+    color: #fff;
+  }
+
+  /* Kad Petunjuk Laluan Kebakaran Blok */
+  .fire-escape-card {
+    background: linear-gradient(135deg, rgba(6, 78, 59, 0.78) 0%, rgba(15, 23, 42, 0.92) 100%);
+    border: 1.5px solid #34d399;
+    border-radius: 10px;
+    padding: 9px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    box-shadow: 0 0 16px rgba(16, 185, 129, 0.22);
+  }
+
+  .fire-escape-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 800;
+    color: #6ee7b7;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+
+  .fire-corridor-tag {
+    background: #10b981;
+    color: #022c22;
+    font-size: 9.5px;
+    font-weight: 900;
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+
+  .fire-escape-steps {
+    font-size: 11.5px;
+    color: #ecfdf5;
+    line-height: 1.4;
+    font-weight: 600;
+  }
+
+  .info-action-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+    background: rgba(30, 41, 59, 0.65);
+    padding: 6px 8px;
+    border-radius: 8px;
+    border: 1px solid rgba(148, 163, 184, 0.16);
+  }
+
+  .mini-btn {
+    background: #1e293b;
+    color: #e2e8f0;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .mini-btn:hover {
+    background: #2563eb;
+    border-color: #60a5fa;
+    color: #fff;
+  }
+
+  .floor-matrix {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    background: #0b1120;
+    border: 1.5px solid #334155;
+    border-radius: 9px;
+    padding: 7px;
+  }
+
+  .floor-row {
+    display: flex;
+    align-items: stretch;
+    gap: 4px;
+    min-height: 40px;
+  }
+
+  .floor-label-cell {
+    width: 64px;
+    flex-shrink: 0;
+    background: #fed7aa;
+    color: #0f172a;
+    border: 1px solid #0f172a;
+    border-radius: 5px;
+    font-size: 9.5px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 3px;
+    line-height: 1.15;
+  }
+
+  .floor-row.ground .floor-label-cell {
+    background: #bae6fd;
+  }
+
+  .floor-cells-strip {
+    flex: 1;
+    display: flex;
+    align-items: stretch;
+    gap: 3px;
+    overflow-x: auto;
+  }
+
+  .room-cell-btn {
+    border: 1.5px solid #0f172a;
+    border-radius: 5px;
+    padding: 4px 3px;
+    font-size: 10px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.15;
+    transition: transform 0.14s ease, box-shadow 0.14s ease, outline 0.14s ease;
+    position: relative;
+    word-break: break-word;
+  }
+
+  .room-cell-btn.kelas {
+    background: #facc15;
+    color: #0f172a;
+  }
+
+  .room-cell-btn.bilik {
+    background: #475569;
+    color: #f8fafc;
+  }
+
+  .room-cell-btn.tangga {
+    background: #334155;
+    color: #cbd5e1;
+    font-size: 8.5px;
+  }
+
+  .room-cell-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+    outline: 2px solid #38bdf8;
+    z-index: 2;
+  }
+
+  .room-cell-btn.selected-room {
+    outline: 2.5px solid #ffffff;
+    box-shadow: 0 0 14px rgba(250, 204, 21, 0.95);
+    transform: scale(1.03);
+    z-index: 3;
+  }
+
+  .room-cell-btn.highlight-match {
+    outline: 2.5px solid #38bdf8;
+  }
+
+  .selected-room-banner {
+    background: linear-gradient(90deg, rgba(37, 99, 235, 0.35), rgba(250, 204, 21, 0.22));
+    border: 1px solid #facc15;
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 11px;
+    color: #fef08a;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  @media (max-width: 1120px) {
+    .top-header {
+      justify-content: flex-start;
+    }
+  }
+
+  @media (max-width: 960px) {
+    .scroll-arrow-btn {
+      display: none;
+    }
+
+    .dock-preview-hint {
+      display: none;
+    }
+
+    .info-panel {
+      top: 120px;
+      left: 10px;
+      right: 10px;
+      width: auto;
+      max-height: 40vh;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .brand-text h1 {
+      font-size: 11.5px;
+    }
+    .brand-text p {
+      font-size: 9.5px;
+    }
+    .mode-tab-btn {
+      padding: 6px 9px;
+      font-size: 10.5px;
+    }
+    .tool-btn {
+      padding: 5px 7px;
+      font-size: 10px;
+    }
+    .block-btn {
+      min-width: 66px;
+      padding: 6px 8px;
+    }
+    .block-btn.all-blocks-btn {
+      min-width: 130px;
+    }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="scene"></canvas>
+  <div id="labelsOverlay">
+    <!-- Penanda Zon Berkumpul Kecemasan di Padang -->
+    <div id="assemblyZoneTag" class="assembly-zone-tag" style="display:none;">
+      <strong>🏃 ZON BERKUMPUL KECEMASAN</strong>
+      <span>PADANG BOLA SEPAK (TIMUR)</span>
+    </div>
+
+    <!-- Label Terapung 3 Koridor Utama Laluan Kebakaran -->
+    <div id="pillCorridorSouth" class="fire-route-pill" style="display:none;">➔ LALUAN SELATAN (G • A • B • L1)</div>
+    <div id="pillCorridorMid" class="fire-route-pill" style="display:none;">➔ LALUAN TENGAH (H • K • C • D • L1)</div>
+    <div id="pillCorridorNorth" class="fire-route-pill" style="display:none;">➔ LALUAN UTARA (M • F • E • I • N • J • L2)</div>
+
+    <div id="roomCallout" class="room-3d-callout">
+      <span id="roomCalloutSub">ARAS 1 • BLOK A</span>
+      <div id="roomCalloutTitle">1 K</div>
+    </div>
+  </div>
+
+  <header class="top-header">
+    <div class="brand-card">
+      <div class="school-crest">
+        <div class="school-crest-inner" id="crestText">SMKTA</div>
+      </div>
+      <div class="brand-text">
+        <h1 id="headerTitle">PELAN INTERAKTIF 3D — SMK TENGKU ABDULLAH <span class="brand-badge">2026</span></h1>
+        <p id="headerSubtitle">Gabungan Pelan Tapak Lokasi Bilik/Kelas &amp; Laluan Kecemasan Kebakaran (WebGL 3D Orbit)</p>
+      </div>
+    </div>
+
+    <!-- Penukar Mod Utama antara Pelan Tapak Asal dan Pelan Laluan Kebakaran -->
+    <div class="mode-switcher-group" role="tablist" aria-label="Mod Pelan 3D">
+      <button id="btnModeTapak" class="mode-tab-btn active-tapak" title="Paparan Pelan Tapak & Lokasi Bilik/Kelas">
+        <span>🏫</span> Pelan Tapak &amp; Bilik
+      </button>
+      <button id="btnModeFire" class="mode-tab-btn" title="Paparan Laluan Kecemasan Kebakaran Bercahaya ke Padang">
+        <span>🚨</span> Laluan Kebakaran
+      </button>
+    </div>
+
+    <div class="camera-toolbar">
+      <button id="btnViewDefault" class="tool-btn active" title="Sudut Pandangan 3D Asal">
+        <span>🏠</span> Pandangan Asal
+      </button>
+      <button id="btnViewTop" class="tool-btn" title="Pandangan Tegak Dari Atas (Pelan Tapak)">
+        <span>🗺️</span> Pandangan Atas
+      </button>
+      <button id="btnToggleRoofs" class="tool-btn" title="Sembunyi atau Papar Bumbung Bangunan">
+        <span>🏚️</span> Sembunyi Bumbung
+      </button>
+      <button id="btnToggleLabels" class="tool-btn active" title="Papar atau Sembunyi Label Blok">
+        <span>🏷️</span> Label Blok
+      </button>
+      <button id="btnZoomIn" class="tool-btn icon-only" title="Zoom Masuk">+</button>
+      <button id="btnZoomOut" class="tool-btn icon-only" title="Zoom Keluar">−</button>
+    </div>
+  </header>
+
+  <section class="info-panel hidden" id="infoPanel">
+    <div class="info-header">
+      <div class="info-badge-block">
+        <span>BLOK</span>
+        <strong id="infoBlockCode">A</strong>
+      </div>
+      <div class="info-title-wrap">
+        <h2 id="infoBlockName">Blok A (2 Aras)</h2>
+        <p id="infoBlockDesc">Zon Tengah — Hadapan (Selatan)</p>
+      </div>
+      <button class="close-btn" id="btnCloseInfo" title="Tutup Maklumat">✕</button>
+    </div>
+
+    <!-- Kad Petunjuk Laluan Kebakaran (Dipaparkan apabila Mod Laluan Kebakaran aktif atau ditekan) -->
+    <div class="fire-escape-card" id="fireEscapeCard" style="display:none;">
+      <div class="fire-escape-header">
+        <span>🚨 Petunjuk Laluan Kebakaran</span>
+        <span class="fire-corridor-tag" id="fireCorridorBadge">LALUAN SELATAN</span>
+      </div>
+      <div class="fire-escape-steps" id="fireEscapeSteps">
+        Turun tangga terdekat ➔ Ikut jalur bercahaya di sisi selatan terus ke timur ➔ Berkumpul di Padang.
+      </div>
+    </div>
+
+    <div class="info-action-bar">
+      <div style="display:flex;gap:8px;font-size:10px;color:#cbd5e1;align-items:center;">
+        <span style="display:inline-flex;align-items:center;gap:4px;"><span style="width:9px;height:9px;background:#facc15;border-radius:2px;display:inline-block;"></span> Kelas</span>
+        <span style="display:inline-flex;align-items:center;gap:4px;"><span style="width:9px;height:9px;background:#475569;border:1px solid #94a3b8;border-radius:2px;display:inline-block;"></span> Bilik Khas</span>
+      </div>
+      <div style="display:flex;gap:5px;">
+        <button id="btnViewFullEscape" class="mini-btn" style="background:#065f46;border-color:#34d399;" title="Lihat Laluan Kecemasan ke Padang">🏃 Laluan Padang</button>
+        <button id="btnFocusWholeBlock" class="mini-btn" title="Zoom Semula ke Keseluruhan Blok">🔍 Fokus Blok</button>
+      </div>
+    </div>
+
+    <div id="selectedRoomBanner" class="selected-room-banner" style="display:none;">
+      <div>
+        <strong id="selectedRoomText">Lokasi: 1 K (Aras 1)</strong>
+        <div style="font-size:9.5px;color:#cbd5e1;">Kamera difokuskan tepat ke kedudukan bilik dalam 3D</div>
+      </div>
+      <button id="btnClearRoomFocus" class="mini-btn" style="background:#0f172a;">Reset</button>
+    </div>
+
+    <div style="font-size:10.5px;color:#93c5fd;font-weight:600;">
+      💡 Klik mana-mana petak bilik di bawah atau terus pada model 3D untuk <b>Zoom Lokasi</b>:
+    </div>
+
+    <div id="infoFloorsContainer" class="floor-matrix"></div>
+  </section>
+
+  <footer class="bottom-dock-panel" id="bottomDockPanel">
+    <div class="dock-header-bar">
+      <div class="dock-title-group">
+        <div class="dock-title" id="dockTitleText">
+          <span>📂</span> SENARAI FOLDER BLOK (A – N)
+        </div>
+        <span class="dock-count-badge" id="dockCountBadge">15 Blok Bangunan</span>
+      </div>
+
+      <div class="dock-controls-group">
+        <div class="search-wrap">
+          <input type="text" id="searchInput" class="search-box" placeholder="Cari & zoom kelas (cth: 1 K, 6 A1, Pejabat)...">
+          <button type="button" id="btnClearSearch" class="clear-search-btn" title="Padam Carian">✕</button>
+          <div id="searchDropdown" class="search-results-dropdown"></div>
+        </div>
+        <button type="button" id="btnToggleDock" class="dock-toggle-btn" title="Kecilkan atau Besarkan Panel Bawah">
+          <span id="dockToggleIcon">▼</span> <span id="dockToggleText">Sembunyi Folder</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="dock-body" id="dockBody">
+      <div class="block-ribbon-wrap">
+        <button type="button" id="btnScrollLeft" class="scroll-arrow-btn" title="Skrol Kiri">◀</button>
+        <div class="block-grid" id="blockGrid"></div>
+        <button type="button" id="btnScrollRight" class="scroll-arrow-btn" title="Skrol Kanan">▶</button>
+      </div>
+
+      <div class="dock-footer-bar">
+        <div class="legend-inline" id="legendContainer"></div>
+        <div class="dock-preview-hint" id="dockPreviewHint">
+          🖱️ Klik/seret folder blok di atas atau klik bangunan 3D untuk fokus lokasi
+        </div>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const canvas = document.getElementById("scene");
+  const labelsOverlay = document.getElementById("labelsOverlay");
+  const roomCallout = document.getElementById("roomCallout");
+  const gl = canvas.getContext("webgl", { antialias: true, alpha: false }) ||
+             canvas.getContext("experimental-webgl", { antialias: true, alpha: false });
+
+  if (!gl) {
+    document.body.innerHTML = "<div style='padding:24px;color:white;font-family:sans-serif;'>Pelayar anda tidak menyokong WebGL 1.0. Sila gunakan pelayar moden.</div>";
+    return;
+  }
+
+  // =========================================================================
+  // 1. DATA LENGKAP BLOK, SUSUNAN BILIK & LALUAN KEBAKARAN
+  // =========================================================================
+  const BLOCK_DATA = {
+    A: {
+      code: "A",
+      name: "Blok A",
+      zone: "Zon Tengah — Paling Hadapan (Selatan)",
+      levelsText: "2 Aras (Aras Bawah & Aras 1)",
+      x: -36, z: 100, w: 66, d: 16, h: 11.5,
+      levels: 2,
+      orientation: "horizontal",
+      roofType: "hip",
+      roofColor: [0.91, 0.25, 0.21],
+      wallColor: [0.95, 0.78, 0.16],
+      labelHeight: 17.5,
+      corridorId: "south",
+      corridorName: "LALUAN SELATAN",
+      escapeGuide: "Keluar ke sisi hadapan Blok A ➔ Ikut jalur bercahaya Laluan Selatan terus ke timur (melalui tepi Blok L1) ➔ Berkumpul di Padang.",
+      floors: [
+        {
+          title: "ARAS 1",
+          levelIndex: 1,
+          isGround: false,
+          rooms: [
+            { name: "1 K", type: "kelas", span: 1 },
+            { name: "1 M", type: "kelas", span: 1 },
+            { name: "1 D", type: "kelas", span: 1 },
+            { name: "1 Z", type: "kelas", span: 1 },
+            { name: "1 N", type: "kelas", span: 1 }
+          ]
+        },
+        {
+          title: "ARAS BAWAH",
+          levelIndex: 0,
+          isGround: true,
+          rooms: [
+            { name: "BILIK KAUNSELING", type: "bilik", span: 1 },
+            { name: "BILIK ISOLASI", type: "bilik", span: 1 },
+            { name: "DEWAN SEMINAR", type: "bilik", span: 1 },
+            { name: "ILTIZAM", type: "bilik", span: 1 },
+            { name: "INSPIRASI", type: "bilik", span: 1 }
+          ]
+        }
+      ]
+    },
+    B: {
+      code: "B",
+      name: "Blok B",
+      zone: "Zon Tengah — Di Belakang Blok A",
+      levelsText: "2 Aras (Aras Bawah & Aras 1)",
+      x: -44, z: 72, w: 86, d: 16, h: 11.5,
+      levels: 2,
+      orientation: "horizontal",
+      roofType: "hip",
+      roofColor: [0.91, 0.25, 0.21],
+      wallColor: [0.95, 0.78, 0.16],
+      labelHeight: 17.5,
+      corridorId: "south",
+      corridorName: "LALUAN SELATAN",
+      escapeGuide: "Turun tangga Blok B ke sisi selatan ➔ Ikut jalur bercahaya Laluan Selatan terus ke timur ➔ Masuk ke Padang Bola Sepak.",
+      floors: [
+        {
+          title: "ARAS 1",
+          levelIndex: 1,
+          isGround: false,
+          rooms: [
+            { name: "STOR", type: "bilik", span: 1.0 },
+            { name: "BENGKEL PVMA", type: "bilik", span: 2.4 },
+            { name: "BILIK SENI", type: "bilik", span: 1.0 },
+            { name: "6 B3", type: "kelas", span: 1.0 },
+            { name: "TANGGA", type: "tangga", span: 0.45 },
+            { name: "BILIK DISIPLIN", type: "bilik", span: 1.1 },
+            { name: "TANDAS P", type: "bilik", span: 1.0 }
+          ]
+        },
+        {
+          title: "ARAS BAWAH",
+          levelIndex: 0,
+          isGround: true,
+          rooms: [
+            { name: "MAKMAL SAINS", type: "bilik", span: 1.4 },
+            { name: "RBT 2", type: "bilik", span: 1.0 },
+            { name: "RBT 1", type: "bilik", span: 1.0 },
+            { name: "BENGKEL PRT", type: "bilik", span: 1.0 },
+            { name: "BILIK GURU", type: "bilik", span: 1.0 },
+            { name: "TANGGA", type: "tangga", span: 0.45 },
+            { name: "BILIK DB", type: "bilik", span: 1.1 },
+            { name: "TANDAS L", type: "bilik", span: 1.0 }
+          ]
+        }
+      ]
+    },
+    C: {
+      code: "C",
+      name: "Blok C",
+      zone: "Zon Tengah — Di Belakang Blok B & Sebelah Kantin",
+      levelsText: "2 Aras (Aras Bawah & Aras 1)",
+      x: -44, z: 44, w: 68, d: 16, h: 11.5,
+      levels: 2,
+      orientation: "horizontal",
+      roofType: "hip",
+      roofColor: [0.91, 0.25, 0.21],
+      wallColor: [0.95, 0.78, 0.16],
+      labelHeight: 17.5,
+      corridorId: "mid",
+      corridorName: "LALUAN TENGAH",
+      escapeGuide: "Keluar ke koridor sisi Blok C & Kantin ➔ Ikut jalur bercahaya Laluan Tengah terus ke timur ➔ Berkumpul di Padang.",
+      floors: [
+        {
+          title: "ARAS 1",
+          levelIndex: 1,
+          isGround: false,
+          rooms: [
+            { name: "STOR", type: "bilik", span: 1.0 },
+            { name: "BILIK GURU T6", type: "bilik", span: 1.0 },
+            { name: "4 AK", type: "kelas", span: 2.0 },
+            { name: "RBT 3", type: "bilik", span: 2.0 }
+          ]
+        },
+        {
+          title: "ARAS BAWAH",
+          levelIndex: 0,
+          isGround: true,
+          rooms: [
+            { name: "TANDAS L", type: "bilik", span: 1.0 },
+            { name: "KPKP 1", type: "kelas", span: 1.0 },
+            { name: "KPKP 2", type: "kelas", span: 1.0 },
+            { name: "KOOP", type: "bilik", span: 0.8 },
+            { name: "BILIK TAHSIN", type: "bilik", span: 1.1 },
+            { name: "BILIK MORAL", type: "kelas", span: 1.1 }
+          ]
+        }
+      ]
+    },
+    D: {
+      code: "D",
+      name: "Blok D",
+      zone: "Zon Tengah — Di Belakang Blok C",
+      levelsText: "2 Aras (Aras Bawah & Aras 1)",
+      x: -44, z: 16, w: 66, d: 16, h: 11.5,
+      levels: 2,
+      orientation: "horizontal",
+      roofType: "hip",
+      roofColor: [0.91, 0.25, 0.21],
+      wallColor: [0.95, 0.78, 0.16],
+      labelHeight: 17.5,
+      corridorId: "mid",
+      corridorName: "LALUAN TENGAH",
+      escapeGuide: "Turun tangga Blok D ➔ Ikut jalur bercahaya Laluan Tengah (sebelah Ruang Makan) terus ke timur ➔ Berkumpul di Padang.",
+      floors: [
+        {
+          title: "ARAS 1",
+          levelIndex: 1,
+          isGround: false,
+          rooms: [
+            { name: "MAKMAL S.SUKAN", type: "bilik", span: 2.0 },
+            { name: "5 SC", type: "kelas", span: 1.0 },
+            { name: "PSV", type: "bilik", span: 1.0 },
+            { name: "BILIK BAHASA CINA", type: "bilik", span: 1.0 },
+            { name: "TANGGA", type: "tangga", span: 0.5 }
+          ]
+        },
+        {
+          title: "ARAS BAWAH",
+          levelIndex: 0,
+          isGround: true,
+          rooms: [
+            { name: "BILIK PJPK", type: "bilik", span: 1.0 },
+            { name: "BILIK GURU", type: "bilik", span: 1.0 },
+            { name: "BILIK BOSS", type: "bilik", span: 1.0 },
+            { name: "5 SS", type: "kelas", span: 1.0 },
+            { name: "STOR", type: "bilik", span: 1.0 },
+            { name: "TANGGA", type: "tangga", span: 0.5 }
+          ]
+        }
+      ]
+    },
+    J: {
+      code: "J",
+      name: "Blok J",
+      zone: "Zon Tengah — Di Antara Blok D & Dewan Besar (Blok N)",
+      levelsText: "2 Aras (Akademik & Kemudahan)",
+      x: -44, z: -26, w: 62, d: 16, h: 11.5,
+      levels: 2,
+      orientation: "horizontal",
+      roofType: "hip",
+      roofColor: [0.91, 0.25, 0.21],
+      wallColor: [0.95, 0.78, 0.16],
+      labelHeight: 17.5,
+      corridorId: "north",
+      corridorName: "LALUAN UTARA",
+      escapeGuide: "Keluar ke sisi utara Blok J ➔ Ikut jalur bercahaya Laluan Utara (sebelah Blok L2) terus ke timur ➔ Berkumpul di Padang.",
+      floors: [
+        {
+          title: "ARAS 1",
+          levelIndex: 1,
+          isGround: false,
+          rooms: [
+            { name: "BILIK DARJAH / AKADEMIK (ARAS 1)", type: "bilik", span: 1 }
+          ]
+        },
+        {
+          title: "ARAS BAWAH",
+          levelIndex: 0,
+          isGround: true,
+          rooms: [
+            { name: "BILIK KEMUDAHAN (ARAS BAWAH)", type: "bilik", span: 1 }
+          ]
+        }
+      ]
+    },
+    N: {
+      code: "N",
+      name: "Blok N (Dewan Besar)",
+      zone: "Zon Tengah-Utara — Bersebelahan Blok F & E",
+      levelsText: "Dewan Besar Utama (Bumbung Tinggi Kelabu/Merah)",
+      x: -44, z: -72, w: 64, d: 42, h: 20,
+      levels: 1,
+      orientation: "horizontal",
+      roofType: "hall",
+      roofColor: [0.76, 0.80, 0.86],
+      wallColor: [0.62, 0.68, 0.75],
+      labelHeight: 27.5,
+      corridorId: "north",
+      corridorName: "LALUAN UTARA",
+      escapeGuide: "Keluar melalui pintu sisi selatan Dewan Besar ➔ Ikut jalur bercahaya Laluan Utara terus ke timur ➔ Berkumpul di Padang.",
+      floors: [
+        {
+          title: "DEWAN UTAMA",
+          levelIndex: 0,
+          isGround: true,
+          rooms: [
+            { name: "DEWAN BESAR SMKTA", type: "bilik", span: 2 },
+            { name: "PENTAS UTAMA", type: "bilik", span: 1 }
+          ]
+        }
+      ]
+    },
+    G: {
+      code: "G",
+      name: "Blok G",
+      zone: "Zon Barat (Kiri) — Sebelah Kiri Blok A (Baris Hadapan)",
+      levelsText: "3 Aras (Aras Bawah, Aras 1 & Aras 2)",
+      x: -120, z: 100, w: 66, d: 16, h: 16.8,
+      levels: 3,
+      orientation: "horizontal",
+      roofType: "hip",
+      roofColor: [0.91, 0.25, 0.21],
+      wallColor: [0.95, 0.78, 0.16],
+      labelHeight: 23.0,
+      corridorId: "south",
+      corridorName: "LALUAN SELATAN",
+      escapeGuide: "Turun tangga Blok G ➔ Ikut jalur bercahaya Laluan Selatan (melintasi hadapan Blok A & B) terus ke timur ➔ Berkumpul di Padang.",
+      floors: [
+        {
+          title: "ARAS 2",
+          levelIndex: 2,
+          isGround: false,
+          rooms: [
+            { name: "6 A1", type: "kelas", span: 1.2 },
+            { name: "6 A2", type: "kelas", span: 1.0 },
+            { name: "6 A3", type: "kelas", span: 1.2 },
+            { name: "6 B1", type: "kelas", span: 1.0 },
+            { name: "6 B2", type: "kelas", span: 1.2 }
+          ]
+        },
+        {
+          title: "ARAS 1",
+          levelIndex: 1,
+          isGround: false,
+          rooms: [
+            { name: "TANGGA", type: "tangga", span: 0.5 },
+            { name: "MAKMAL FIZIK", type: "bilik", span: 1.6 },
+            { name: "PUSAT AKSES", type: "bilik", span: 0.7 },
+            { name: "PUSAT SUMBER", type: "bilik", span: 2.0 },
+            { name: "BILIK TAYANGAN", type: "bilik", span: 0.8 }
+          ]
+        },
+        {
+          title: "ARAS BAWAH",
+          levelIndex: 0,
+          isGround: true,
+          rooms: [
+            { name: "TANGGA", type: "tangga", span: 0.5 },
+            { name: "MAKMAL KIMIA", type: "bilik", span: 1.0 },
+            { name: "MAKMAL BIOLOGI", type: "bilik", span: 1.0 },
+            { name: "KPKP 6", type: "kelas", span: 1.0 },
+            { name: "KPPK 5", type: "kelas", span: 1.0 },
+            { name: "BILIK GURU", type: "bilik", span: 1.1 }
+          ]
+        }
+      ]
+    },
+    H: {
+      code: "H",
+      name: "Blok H",
+      zone: "Zon Barat (Kiri) — Di Belakang Blok G",
+      levelsText: "2 Aras (Aras Bawah & Aras 1)",
+      x: -136, z: 32, w: 54, d: 15, h: 11.5,
+      levels: 2,
+      orientation: "horizontal",
+      roofType: "hip",
+      roofColor: [0.91, 0.25, 0.21],
+      wallColor: [0.95, 0.78, 0.16],
+      labelHeight: 17.5,
+      corridorId: "mid",
+      corridorName: "LALUAN TENGAH",
+      escapeGuide: "Turun tangga Blok H ➔ Ikut jalur bercahaya Laluan Tengah (antara Blok C & D) terus ke timur ➔ Berkumpul di Padang.",
+      floors: [
+        {
+          title: "ARAS 1",
+          levelIndex: 1,
+          isGround: false,
+          rooms: [
+            { name: "4 SENI", type: "kelas", span: 1.0 },
+            { name: "4 PRT", type: "kelas", span: 1.0 },
+            { name: "4 SC", type: "kelas", span: 1.0 },
+            { name: "TANGGA", type: "tangga", span: 0.45 }
+          ]
+        },
+        {
+          title: "ARAS BAWAH",
+          levelIndex: 0,
+          isGround: true,
+          rooms: [
+            { name: "5 PRTs", type: "kelas", span: 1.0 },
+            { name: "5 PM", type: "kelas", span: 1.0 },
+            { name: "KPKP", type: "kelas", span: 1.0 },
+            { name: "TANGGA", type: "tangga", span: 0.45 }
+          ]
+        }
+      ]
+    },
+    K: {
+      code: "K",
+      name: "Blok K",
+      zone: "Zon Barat (Kiri) — Di Belakang Blok H",
+      levelsText: "2 Aras (Akademik & Bengkel)",
+      x: -136, z: 6, w: 54, d: 15, h: 11.5,
+      levels: 2,
+      orientation: "horizontal",
+      roofType: "hip",
+      roofColor: [0.91, 0.25, 0.21],
+      wallColor: [0.95, 0.78, 0.16],
+      labelHeight: 17.5,
+      corridorId: "mid",
+      corridorName: "LALUAN TENGAH",
+      escapeGuide: "Keluar ke sisi Blok K ➔ Bergabung ke jalur bercahaya Laluan Tengah terus ke timur ➔ Berkumpul di Padang.",
+      floors: [
+        {
+          title: "ARAS 1",
+          levelIndex: 1,
+          isGround: false,
+          rooms: [
+            { name: "BILIK AKADEMIK BLOK K (ARAS 1)", type: "bilik", span: 1 }
+          ]
+        },
+        {
+          title: "ARAS BAWAH",
+          levelIndex: 0,
+          isGround: true,
+          rooms: [
+            { name: "BENGKEL / BILIK BLOK K (ARAS BAWAH)", type: "bilik", span: 1 }
+          ]
+        }
+      ]
+    },
+    I: {
+      code: "I",
+      name: "Blok I",
+      zone: "Zon Barat (Kiri) — Di Belakang Blok K",
+      levelsText: "2 Aras (Akademik & Bilik Darjah)",
+      x: -136, z: -20, w: 54, d: 15, h: 11.5,
+      levels: 2,
+      orientation: "horizontal",
+      roofType: "hip",
+      roofColor: [0.91, 0.25, 0.21],
+      wallColor: [0.95, 0.78, 0.16],
+      labelHeight: 17.5,
+      corridorId: "north",
+      corridorName: "LALUAN UTARA",
+      escapeGuide: "Keluar ke sisi Blok I ➔ Ikut jalur bercahaya Laluan Utara (melintasi Blok J & L2) terus ke timur ➔ Berkumpul di Padang.",
+      floors: [
+        {
+          title: "ARAS 1",
+          levelIndex: 1,
+          isGround: false,
+          rooms: [
+            { name: "BILIK DARJAH BLOK I (ARAS 1)", type: "bilik", span: 1 }
+          ]
+        },
+        {
+          title: "ARAS BAWAH",
+          levelIndex: 0,
+          isGround: true,
+          rooms: [
+            { name: "BILIK DARJAH BLOK I (ARAS BAWAH)", type: "bilik", span: 1 }
+          ]
+        }
+      ]
+    },
+    E: {
+      code: "E",
+      name: "Blok E",
+      zone: "Zon Barat (Kiri) — Di Belakang Blok I",
+      levelsText: "2 Aras (Akademik & Bilik Darjah)",
+      x: -136, z: -46, w: 54, d: 15, h: 11.5,
+      levels: 2,
+      orientation: "horizontal",
+      roofType: "hip",
+      roofColor: [0.91, 0.25, 0.21],
+      wallColor: [0.95, 0.78, 0.16],
+      labelHeight: 17.5,
+      corridorId: "north",
+      corridorName: "LALUAN UTARA",
+      escapeGuide: "Keluar ke sisi Blok E ➔ Ikut jalur bercahaya Laluan Utara terus ke timur (sebelah Blok N & L2) ➔ Berkumpul di Padang.",
+      floors: [
+        {
+          title: "ARAS 1",
+          levelIndex: 1,
+          isGround: false,
+          rooms: [
+            { name: "BILIK DARJAH BLOK E (ARAS 1)", type: "bilik", span: 1 }
+          ]
+        },
+        {
+          title: "ARAS BAWAH",
+          levelIndex: 0,
+          isGround: true,
+          rooms: [
+            { name: "BILIK DARJAH BLOK E (ARAS BAWAH)", type: "bilik", span: 1 }
+          ]
+        }
+      ]
+    },
+    F: {
+      code: "F",
+      name: "Blok F",
+      zone: "Zon Barat (Kiri) — Di Belakang Blok E",
+      levelsText: "2 Aras (Akademik & Bilik Darjah)",
+      x: -136, z: -72, w: 54, d: 15, h: 11.5,
+      levels: 2,
+      orientation: "horizontal",
+      roofType: "hip",
+      roofColor: [0.91, 0.25, 0.21],
+      wallColor: [0.95, 0.78, 0.16],
+      labelHeight: 17.5,
+      corridorId: "north",
+      corridorName: "LALUAN UTARA",
+      escapeGuide: "Keluar ke sisi Blok F ➔ Ikut jalur bercahaya Laluan Utara terus ke timur ➔ Berkumpul di Padang Bola Sepak.",
+      floors: [
+        {
+          title: "ARAS 1",
+          levelIndex: 1,
+          isGround: false,
+          rooms: [
+            { name: "BILIK DARJAH BLOK F (ARAS 1)", type: "bilik", span: 1 }
+          ]
+        },
+        {
+          title: "ARAS BAWAH",
+          levelIndex: 0,
+          isGround: true,
+          rooms: [
+            { name: "BILIK DARJAH BLOK F (ARAS BAWAH)", type: "bilik", span: 1 }
+          ]
+        }
+      ]
+    },
+    M: {
+      code: "M",
+      name: "Blok M",
+      zone: "Zon Barat (Kiri) — Hujung Utara (Barat Laut)",
+      levelsText: "2 Aras (Pendidikan Khas KPKP)",
+      x: -136, z: -100, w: 56, d: 17, h: 11.5,
+      levels: 2,
+      orientation: "horizontal",
+      roofType: "hip",
+      roofColor: [0.91, 0.25, 0.21],
+      wallColor: [0.95, 0.78, 0.16],
+      labelHeight: 17.5,
+      corridorId: "north",
+      corridorName: "LALUAN UTARA",
+      escapeGuide: "Keluar dari Blok M (KPKP) ke Laluan Utara ➔ Ikut jalur bercahaya terus ke timur menuju Padang Bola Sepak.",
+      floors: [
+        {
+          title: "ARAS 1",
+          levelIndex: 1,
+          isGround: false,
+          rooms: [
+            { name: "KPKP 3", type: "kelas", span: 1 },
+            { name: "KPKP 4", type: "kelas", span: 1 }
+          ]
+        },
+        {
+          title: "ARAS BAWAH",
+          levelIndex: 0,
+          isGround: true,
+          rooms: [
+            { name: "BENGKEL MASAKAN KPKP", type: "kelas", span: 1 }
+          ]
+        }
+      ]
+    },
+    L1: {
+      code: "L1",
+      name: "Blok L1",
+      zone: "Zon Timur (Kanan) — Menegak Utara-Selatan Menghadap Padang",
+      levelsText: "4 Aras (Aras Bawah, Aras 1, Aras 2 & Aras 3)",
+      x: 56, z: 34, w: 18, d: 96, h: 22.0,
+      levels: 4,
+      orientation: "vertical",
+      roofType: "hip",
+      roofColor: [0.91, 0.25, 0.21],
+      wallColor: [0.95, 0.78, 0.16],
+      labelHeight: 28.0,
+      corridorId: "mid",
+      corridorName: "LALUAN TIMUR (L1)",
+      escapeGuide: "Turun tangga kiri/kanan Blok L1 ke sisi timur ➔ Terus melangkah ke Padang Bola Sepak di hadapan blok.",
+      floors: [
+        {
+          title: "ARAS 3",
+          levelIndex: 3,
+          isGround: false,
+          rooms: [
+            { name: "TML", type: "bilik", span: 1.0 },
+            { name: "STOR", type: "tangga", span: 0.4 },
+            { name: "TANGGA", type: "tangga", span: 0.4 },
+            { name: "3 Z", type: "kelas", span: 1.0 },
+            { name: "3 D", type: "kelas", span: 1.0 },
+            { name: "3 M", type: "kelas", span: 1.0 },
+            { name: "3 K", type: "kelas", span: 1.0 },
+            { name: "TANGGA", type: "tangga", span: 0.4 },
+            { name: "3 N", type: "kelas", span: 1.0 }
+          ]
+        },
+        {
+          title: "ARAS 2",
+          levelIndex: 2,
+          isGround: false,
+          rooms: [
+            { name: "TML", type: "bilik", span: 1.0 },
+            { name: "STOR", type: "tangga", span: 0.4 },
+            { name: "TANGGA", type: "tangga", span: 0.4 },
+            { name: "1 I", type: "kelas", span: 1.0 },
+            { name: "1 B", type: "kelas", span: 1.0 },
+            { name: "BILIK SERI GEMILANG", type: "bilik", span: 2.0 },
+            { name: "TANGGA", type: "tangga", span: 0.4 },
+            { name: "4 PM", type: "kelas", span: 1.0 }
+          ]
+        },
+        {
+          title: "ARAS 1",
+          levelIndex: 1,
+          isGround: false,
+          rooms: [
+            { name: "TANDAS G L/P", type: "bilik", span: 1.0 },
+            { name: "STOR", type: "tangga", span: 0.4 },
+            { name: "TANGGA", type: "tangga", span: 0.4 },
+            { name: "PEJABAT", type: "bilik", span: 4.0 },
+            { name: "TANGGA", type: "tangga", span: 0.4 },
+            { name: "K B", type: "bilik", span: 1.0 }
+          ]
+        },
+        {
+          title: "ARAS BAWAH",
+          levelIndex: 0,
+          isGround: true,
+          rooms: [
+            { name: "TANDAS P", type: "bilik", span: 1.0 },
+            { name: "STOR", type: "tangga", span: 0.4 },
+            { name: "TANGGA", type: "tangga", span: 0.4 },
+            { name: "DEWAN BESTARI", type: "bilik", span: 4.0 },
+            { name: "TANGGA", type: "tangga", span: 0.4 },
+            { name: "STOR SUKAN", type: "bilik", span: 1.0 }
+          ]
+        }
+      ]
+    },
+    L2: {
+      code: "L2",
+      name: "Blok L2",
+      zone: "Zon Timur (Kanan) — Melintang Barat-Timur, TERPISAH dari Blok J",
+      levelsText: "4 Aras (Aras Bawah, Aras 1, Aras 2 & Aras 3)",
+      x: 32, z: -24, w: 82, d: 18, h: 22.0,
+      levels: 4,
+      orientation: "horizontal",
+      roofType: "hip",
+      roofColor: [0.91, 0.25, 0.21],
+      wallColor: [0.95, 0.78, 0.16],
+      labelHeight: 28.0,
+      corridorId: "north",
+      corridorName: "LALUAN UTARA",
+      escapeGuide: "Turun tangga Blok L2 ke sisi selatan/utara ➔ Ikut jalur bercahaya Laluan Utara terus ke timur ➔ Masuk ke Padang.",
+      floors: [
+        {
+          title: "ARAS 3",
+          levelIndex: 3,
+          isGround: false,
+          rooms: [
+            { name: "DB", type: "bilik", span: 0.65 },
+            { name: "TANGGA", type: "tangga", span: 0.5 },
+            { name: "2 D", type: "kelas", span: 1.0 },
+            { name: "2 K", type: "kelas", span: 1.0 },
+            { name: "2 N", type: "kelas", span: 1.0 },
+            { name: "2 M", type: "kelas", span: 1.0 },
+            { name: "2 Z", type: "kelas", span: 1.0 },
+            { name: "TMP", type: "bilik", span: 1.0 }
+          ]
+        },
+        {
+          title: "ARAS 2",
+          levelIndex: 2,
+          isGround: false,
+          rooms: [
+            { name: "DB", type: "bilik", span: 0.65 },
+            { name: "TANGGA", type: "tangga", span: 0.5 },
+            { name: "PERALIHAN", type: "kelas", span: 1.0 },
+            { name: "2 B", type: "kelas", span: 1.0 },
+            { name: "3 B", type: "kelas", span: 1.0 },
+            { name: "2 I", type: "kelas", span: 1.0 },
+            { name: "3 I", type: "kelas", span: 1.0 },
+            { name: "TMP", type: "bilik", span: 1.0 }
+          ]
+        },
+        {
+          title: "ARAS 1",
+          levelIndex: 1,
+          isGround: false,
+          rooms: [
+            { name: "DB", type: "bilik", span: 0.65 },
+            { name: "TANGGA", type: "tangga", span: 0.5 },
+            { name: "UNIT PEP", type: "bilik", span: 1.0 },
+            { name: "BILIK GURU", type: "bilik", span: 3.0 },
+            { name: "TG P", type: "bilik", span: 1.0 },
+            { name: "TG L", type: "bilik", span: 1.0 }
+          ]
+        },
+        {
+          title: "ARAS BAWAH",
+          levelIndex: 0,
+          isGround: true,
+          rooms: [
+            { name: "DB", type: "bilik", span: 0.65 },
+            { name: "TANGGA", type: "tangga", span: 0.5 },
+            { name: "4 SS", type: "kelas", span: 1.0 },
+            { name: "4 GEO", type: "kelas", span: 1.0 },
+            { name: "5 AK", type: "kelas", span: 1.0 },
+            { name: "5 TS", type: "kelas", span: 1.0 },
+            { name: "5 GEO", type: "kelas", span: 1.0 },
+            { name: "TMP", type: "bilik", span: 1.0 }
+          ]
+        }
+      ]
+    }
+  };
+
+  const BLOCK_ORDER = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L1", "L2", "M", "N"];
+
+  const EXTRA_STRUCTURES = [
+    {
+      name: "Kantin",
+      x: 16, z: 32, w: 28, d: 28, h: 8.5,
+      levels: 1,
+      roofType: "hip",
+      roofColor: [0.04, 0.72, 0.84],
+      wallColor: [0.86, 0.95, 0.99],
+      isOpenHall: true
+    },
+    {
+      name: "Ruang Makan",
+      x: 16, z: 6, w: 28, d: 18, h: 8.5,
+      levels: 1,
+      roofType: "hip",
+      roofColor: [0.91, 0.25, 0.21],
+      wallColor: [0.96, 0.85, 0.35],
+      isOpenHall: true
+    },
+    {
+      name: "Pondok Pengawal",
+      x: 32, z: 122, w: 12, d: 11, h: 6.2,
+      levels: 1,
+      roofType: "flat",
+      roofColor: [0.95, 0.96, 0.98],
+      wallColor: [0.84, 0.87, 0.91]
+    },
+    {
+      name: "Garaj Ungu",
+      x: 52, z: 122, w: 28, d: 11, h: 6.2,
+      levels: 1,
+      roofType: "hip",
+      roofColor: [0.58, 0.20, 0.92],
+      wallColor: [0.92, 0.85, 0.98],
+      isOpenHall: true
+    }
+  ];
+
+  const ROOM_INDEX = [];
+  BLOCK_ORDER.forEach(code => {
+    const b = BLOCK_DATA[code];
+    const baseH = 0.45;
+    const floorH = (b.h - baseH) / b.levels;
+
+    b.floors.forEach(floor => {
+      const totalSpan = floor.rooms.reduce((acc, r) => acc + (r.span || 1), 0);
+      let cursor = 0;
+      const yMin = baseH + floor.levelIndex * floorH;
+      const yMax = yMin + floorH;
+
+      floor.rooms.forEach((room, idx) => {
+        const span = room.span || 1;
+        const fracStart = cursor / totalSpan;
+        const fracEnd = (cursor + span) / totalSpan;
+        cursor += span;
+
+        let xMin, xMax, zMin, zMax;
+        if (b.orientation === "vertical") {
+          xMin = b.x - b.w / 2;
+          xMax = b.x + b.w / 2;
+          zMin = (b.z - b.d / 2) + fracStart * b.d;
+          zMax = (b.z - b.d / 2) + fracEnd * b.d;
+        } else {
+          xMin = (b.x - b.w / 2) + fracStart * b.w;
+          xMax = (b.x - b.w / 2) + fracEnd * b.w;
+          zMin = b.z - b.d / 2;
+          zMax = b.z + b.d / 2;
+        }
+
+        room.id = `${code}_${floor.levelIndex}_${idx}`;
+        room.blockCode = code;
+        room.floorTitle = floor.title;
+        room.bounds = {
+          xMin, xMax, yMin, yMax, zMin, zMax,
+          cx: (xMin + xMax) / 2,
+          cy: (yMin + yMax) / 2,
+          cz: (zMin + zMax) / 2,
+          w: xMax - xMin,
+          h: yMax - yMin,
+          d: zMax - zMin
+        };
+
+        ROOM_INDEX.push(room);
+      });
+    });
+  });
+
+  // =========================================================================
+  // 2. SHADER GLSL (TERMASUK SHADER ALIRAN BERCAHAYA TERAPUNG)
+  // =========================================================================
+  const VS_SOURCE = `
+    attribute vec3 aPosition;
+    attribute vec3 aNormal;
+    attribute vec3 aColor;
+
+    uniform mat4 uMVP;
+    uniform float uHighlight;
+
+    varying vec3 vNormal;
+    varying vec3 vColor;
+    varying float vHighlight;
+    varying vec3 vWorldPos;
+
+    void main() {
+      gl_Position = uMVP * vec4(aPosition, 1.0);
+      vNormal = aNormal;
+      vColor = aColor;
+      vHighlight = uHighlight;
+      vWorldPos = aPosition;
+    }
+  `;
+
+  const FS_SOURCE = `
+    precision mediump float;
+
+    varying vec3 vNormal;
+    varying vec3 vColor;
+    varying float vHighlight;
+    varying vec3 vWorldPos;
+
+    uniform vec3 uLightDir;
+    uniform float uIsLine;
+    uniform float uIsGlowRoute;
+    uniform float uTime;
+
+    void main() {
+      if (uIsLine > 0.5) {
+        gl_FragColor = vec4(vColor, 1.0);
+        return;
+      }
+
+      if (uIsGlowRoute > 0.5) {
+        float wave = sin(vWorldPos.x * 0.28 - uTime * 5.2);
+        float pulse = smoothstep(-0.25, 0.85, wave);
+        vec3 baseGlow = vec3(0.04, 0.72, 0.48);
+        vec3 brightPulse = vec3(0.55, 1.0, 0.78);
+        vec3 finalGlow = mix(baseGlow, brightPulse, pulse);
+        if (vHighlight > 0.5) {
+          finalGlow = mix(finalGlow, vec3(1.0, 0.98, 0.55), 0.38);
+        }
+        gl_FragColor = vec4(finalGlow, 1.0);
+        return;
+      }
+
+      vec3 n = normalize(vNormal);
+      float diff = max(dot(n, normalize(uLightDir)), 0.0);
+      float backFill = max(dot(n, normalize(vec3(-0.45, 0.55, -0.55))), 0.0) * 0.28;
+      float light = 0.50 + diff * 0.50 + backFill;
+      vec3 litColor = vColor * light;
+
+      if (vHighlight > 1.5) {
+        litColor = mix(litColor, vec3(1.0, 0.96, 0.45), 0.52);
+      } else if (vHighlight > 0.5) {
+        litColor = mix(litColor, vec3(1.0, 0.94, 0.35), 0.26);
+      }
+      gl_FragColor = vec4(min(litColor, vec3(1.0)), 1.0);
+    }
+  `;
+
+  function compileShader(type, source) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      console.error("Ralat kompilasi shader:", gl.getShaderInfoLog(shader));
+      gl.deleteShader(shader);
+      return null;
+    }
+    return shader;
+  }
+
+  const vs = compileShader(gl.VERTEX_SHADER, VS_SOURCE);
+  const fs = compileShader(gl.FRAGMENT_SHADER, FS_SOURCE);
+  const program = gl.createProgram();
+  gl.attachShader(program, vs);
+  gl.attachShader(program, fs);
+  gl.linkProgram(program);
+  gl.useProgram(program);
+
+  const locPosition = gl.getAttribLocation(program, "aPosition");
+  const locNormal = gl.getAttribLocation(program, "aNormal");
+  const locColor = gl.getAttribLocation(program, "aColor");
+  const locMVP = gl.getUniformLocation(program, "uMVP");
+  const locHighlight = gl.getUniformLocation(program, "uHighlight");
+  const locLightDir = gl.getUniformLocation(program, "uLightDir");
+  const locIsLine = gl.getUniformLocation(program, "uIsLine");
+  const locIsGlowRoute = gl.getUniformLocation(program, "uIsGlowRoute");
+  const locTime = gl.getUniformLocation(program, "uTime");
+
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthFunc(gl.LEQUAL);
+  gl.enable(gl.POLYGON_OFFSET_FILL);
+  gl.polygonOffset(1.0, 1.0);
+
+  // =========================================================================
+  // 3. MESH BUILDER
+  // =========================================================================
+  class MeshBuilder {
+    constructor() {
+      this.triVerts = [];
+      this.lineVerts = [];
+    }
+
+    addTri(p1, p2, p3, color) {
+      const ux = p2[0] - p1[0], uy = p2[1] - p1[1], uz = p2[2] - p1[2];
+      const vx = p3[0] - p1[0], vy = p3[1] - p1[1], vz = p3[2] - p1[2];
+      let nx = uy * vz - uz * vy;
+      let ny = uz * vx - ux * vz;
+      let nz = ux * vy - uy * vx;
+      const len = Math.hypot(nx, ny, nz) || 1;
+      nx /= len; ny /= len; nz /= len;
+
+      const pts = [p1, p2, p3];
+      for (let i = 0; i < 3; i++) {
+        this.triVerts.push(pts[i][0], pts[i][1], pts[i][2], nx, ny, nz, color[0], color[1], color[2]);
+      }
+    }
+
+    addQuad(p1, p2, p3, p4, color, edgeColor = null) {
+      this.addTri(p1, p2, p3, color);
+      this.addTri(p1, p3, p4, color);
+      if (edgeColor) {
+        this.addLine(p1, p2, edgeColor);
+        this.addLine(p2, p3, edgeColor);
+        this.addLine(p3, p4, edgeColor);
+        this.addLine(p4, p1, edgeColor);
+      }
+    }
+
+    addLine(p1, p2, color) {
+      this.lineVerts.push(p1[0], p1[1], p1[2], 0, 1, 0, color[0], color[1], color[2]);
+      this.lineVerts.push(p2[0], p2[1], p2[2], 0, 1, 0, color[0], color[1], color[2]);
+    }
+
+    addBox(cx, y0, cz, w, h, d, color, edgeColor = [0.12, 0.16, 0.23]) {
+      const hw = w / 2, hd = d / 2;
+      const x1 = cx - hw, x2 = cx + hw;
+      const z1 = cz - hd, z2 = cz + hd;
+      const y1 = y0 + h;
+
+      this.addQuad([x1, y0, z2], [x2, y0, z2], [x2, y1, z2], [x1, y1, z2], color, edgeColor);
+      this.addQuad([x2, y0, z1], [x1, y0, z1], [x1, y1, z1], [x2, y1, z1], color, edgeColor);
+      this.addQuad([x2, y0, z2], [x2, y0, z1], [x2, y1, z1], [x2, y1, z2], color, edgeColor);
+      this.addQuad([x1, y0, z1], [x1, y0, z2], [x1, y1, z2], [x1, y1, z1], color, edgeColor);
+      this.addQuad([x1, y1, z2], [x2, y1, z2], [x2, y1, z1], [x1, y1, z1], color, edgeColor);
+      this.addQuad([x1, y0, z1], [x2, y0, z1], [x2, y0, z2], [x1, y0, z2], color, null);
+    }
+
+    addGlowingPathSegment(x1, z1, x2, z2, yFloat, width = 2.6) {
+      const glowCol = [0.10, 0.90, 0.58];
+      const glowEdge = [0.75, 1.0, 0.88];
+      const isHorizontal = Math.abs(x2 - x1) >= Math.abs(z2 - z1);
+
+      if (isHorizontal) {
+        const minX = Math.min(x1, x2);
+        const maxX = Math.max(x1, x2);
+        const hw = width / 2;
+        this.addQuad(
+          [minX, yFloat, z1 + hw],
+          [maxX, yFloat, z1 + hw],
+          [maxX, yFloat, z1 - hw],
+          [minX, yFloat, z1 - hw],
+          glowCol,
+          glowEdge
+        );
+        const dir = x2 >= x1 ? 1 : -1;
+        for (let ax = minX + 12; ax <= maxX - 10; ax += 20) {
+          const tip = [ax + 4.2 * dir, yFloat + 0.12, z1];
+          const wing1 = [ax - 2.6 * dir, yFloat + 0.12, z1 - 3.4];
+          const wing2 = [ax - 2.6 * dir, yFloat + 0.12, z1 + 3.4];
+          this.addTri(wing1, tip, wing2, [0.95, 1.0, 0.85]);
+        }
+      } else {
+        const minZ = Math.min(z1, z2);
+        const maxZ = Math.max(z1, z2);
+        const hw = width / 2;
+        this.addQuad(
+          [x1 - hw, yFloat, maxZ],
+          [x1 + hw, yFloat, maxZ],
+          [x1 + hw, yFloat, minZ],
+          [x1 - hw, yFloat, minZ],
+          glowCol,
+          glowEdge
+        );
+        const dir = z2 >= z1 ? 1 : -1;
+        for (let az = minZ + 10; az <= maxZ - 8; az += 18) {
+          const tip = [x1, yFloat + 0.12, az + 4.0 * dir];
+          const wing1 = [x1 - 3.2, yFloat + 0.12, az - 2.4 * dir];
+          const wing2 = [x1 + 3.2, yFloat + 0.12, az - 2.4 * dir];
+          this.addTri(wing1, tip, wing2, [0.95, 1.0, 0.85]);
+        }
+      }
+    }
+
+    addSegmentedBuildingBody(b) {
+      const edgeDark = [0.10, 0.14, 0.21];
+      const ledgeColor = [0.96, 0.96, 0.98];
+      const winColor = [0.12, 0.19, 0.30];
+
+      this.addBox(b.x, 0, b.z, b.w + 3.2, 0.45, b.d + 3.2, [0.76, 0.80, 0.85], [0.40, 0.45, 0.52]);
+
+      if (b.code === "N") {
+        this.addBox(b.x, 0.45, b.z, b.w, b.h - 0.45, b.d, b.wallColor, edgeDark);
+        return;
+      }
+
+      b.floors.forEach(floor => {
+        if (floor.levelIndex > 0) {
+          const yLedge = 0.45 + floor.levelIndex * ((b.h - 0.45) / b.levels);
+          this.addBox(b.x, yLedge - 0.16, b.z, b.w + 0.5, 0.30, b.d + 0.5, ledgeColor, edgeDark);
+        }
+
+        floor.rooms.forEach(room => {
+          const rb = room.bounds;
+          let roomCol;
+          if (room.type === "kelas") {
+            roomCol = [0.98, 0.80, 0.12];
+          } else if (room.type === "tangga") {
+            roomCol = [0.36, 0.42, 0.50];
+          } else {
+            roomCol = [0.56, 0.62, 0.70];
+          }
+
+          this.addBox(rb.cx, rb.yMin, rb.cz, rb.w, rb.h, rb.d, roomCol, edgeDark);
+
+          if (room.type !== "tangga") {
+            const winY = rb.yMin + rb.h * 0.42;
+            const winH = rb.h * 0.38;
+            if (b.orientation === "vertical") {
+              if (rb.d > 2.4) {
+                this.addBox(rb.xMax + 0.06, winY, rb.cz, 0.10, winH, rb.d - 1.2, winColor, null);
+                this.addBox(rb.xMin - 0.06, winY, rb.cz, 0.10, winH, rb.d - 1.2, winColor, null);
+              }
+            } else {
+              if (rb.w > 2.4) {
+                this.addBox(rb.cx, winY, rb.zMax + 0.06, rb.w - 1.2, winH, 0.10, winColor, null);
+                this.addBox(rb.cx, winY, rb.zMin - 0.06, rb.w - 1.2, winH, 0.10, winColor, null);
+              }
+            }
+          }
+        });
+      });
+    }
+
+    addBuildingRoof(b) {
+      const hw = b.w / 2;
+      const hd = b.d / 2;
+      const x1 = b.x - hw, x2 = b.x + hw;
+      const z1 = b.z - hd, z2 = b.z + hd;
+      const y1 = b.h;
+      const edgeDark = [0.10, 0.14, 0.21];
+      const roofEdge = [0.22, 0.08, 0.08];
+
+      const overhang = b.roofType === "flat" ? 0.5 : 1.7;
+      const rx1 = x1 - overhang, rx2 = x2 + overhang;
+      const rz1 = z1 - overhang, rz2 = z2 + overhang;
+
+      if (b.roofType === "flat") {
+        this.addBox(b.x, y1, b.z, b.w + 1.0, 1.2, b.d + 1.0, b.roofColor, edgeDark);
+      } else if (b.roofType === "hall") {
+        const ridgeH = y1 + 6.5;
+        const pBL = [rx1, y1, rz2], pBR = [rx2, y1, rz2];
+        const pTR = [rx2, y1, rz1], pTL = [rx1, y1, rz1];
+        const rL = [rx1 + 4, ridgeH, b.z], rR = [rx2 - 4, ridgeH, b.z];
+
+        this.addQuad(pTL, pTR, pBR, pBL, [0.45, 0.50, 0.56], null);
+        this.addQuad(pBL, pBR, rR, rL, b.roofColor, edgeDark);
+        this.addQuad(pTR, pTL, rL, rR, b.roofColor, edgeDark);
+        this.addTri(pBR, pTR, rR, [0.68, 0.73, 0.79]);
+        this.addTri(pTL, pBL, rL, [0.68, 0.73, 0.79]);
+        this.addLine(pBR, rR, edgeDark);
+        this.addLine(pTR, rR, edgeDark);
+        this.addLine(pTL, rL, edgeDark);
+        this.addLine(pBL, rL, edgeDark);
+      } else {
+        const ridgeH = y1 + 4.4;
+        const pBL = [rx1, y1, rz2], pBR = [rx2, y1, rz2];
+        const pTR = [rx2, y1, rz1], pTL = [rx1, y1, rz1];
+
+        this.addQuad(pTL, pTR, pBR, pBL, [0.35, 0.25, 0.22], null);
+        const edgeCol = b.roofColor[2] > 0.5 ? [0.06, 0.28, 0.36] : roofEdge;
+
+        if (b.w >= b.d) {
+          const inset = Math.min((rx2 - rx1) * 0.24, (rz2 - rz1) * 0.52);
+          const r1 = [rx1 + inset, ridgeH, b.z];
+          const r2 = [rx2 - inset, ridgeH, b.z];
+
+          this.addQuad(pBL, pBR, r2, r1, b.roofColor, edgeCol);
+          this.addQuad(pTR, pTL, r1, r2, b.roofColor, edgeCol);
+          this.addTri(pBR, pTR, r2, b.roofColor);
+          this.addTri(pTL, pBL, r1, b.roofColor);
+          this.addLine(pBR, r2, edgeCol);
+          this.addLine(pTR, r2, edgeCol);
+          this.addLine(pTL, r1, edgeCol);
+          this.addLine(pBL, r1, edgeCol);
+        } else {
+          const inset = Math.min((rz2 - rz1) * 0.24, (rx2 - rx1) * 0.52);
+          const r1 = [b.x, ridgeH, rz1 + inset];
+          const r2 = [b.x, ridgeH, rz2 - inset];
+
+          this.addQuad(pBR, pTR, r1, r2, b.roofColor, edgeCol);
+          this.addQuad(pTL, pBL, r2, r1, b.roofColor, edgeCol);
+          this.addTri(pBL, pBR, r2, b.roofColor);
+          this.addTri(pTR, pTL, r1, b.roofColor);
+          this.addLine(pBL, r2, edgeCol);
+          this.addLine(pBR, r2, edgeCol);
+          this.addLine(pTR, r1, edgeCol);
+          this.addLine(pTL, r1, edgeCol);
+        }
+      }
+    }
+
+    addExtraStructure(b) {
+      const hw = b.w / 2, hd = b.d / 2;
+      const x1 = b.x - hw, x2 = b.x + hw;
+      const z1 = b.z - hd, z2 = b.z + hd;
+      const y1 = b.h;
+      const edgeDark = [0.10, 0.14, 0.21];
+
+      this.addBox(b.x, 0, b.z, b.w + 2.0, 0.45, b.d + 2.0, [0.76, 0.80, 0.85], [0.40, 0.45, 0.52]);
+
+      if (b.isOpenHall) {
+        const pillarCol = [0.88, 0.90, 0.93];
+        const stepX = Math.max(7, (b.w - 3) / 3);
+        const stepZ = Math.max(7, (b.d - 3) / 2);
+        for (let px = x1 + 1.5; px <= x2 - 1.4; px += stepX) {
+          for (let pz = z1 + 1.5; pz <= z2 - 1.4; pz += stepZ) {
+            this.addBox(px, 0.45, pz, 0.85, y1 - 0.45, 0.85, pillarCol, edgeDark);
+          }
+        }
+        this.addBox(b.x, y1 - 0.7, b.z, b.w, 0.7, b.d, b.wallColor, edgeDark);
+      } else {
+        this.addBox(b.x, 0.45, b.z, b.w, y1 - 0.45, b.d, b.wallColor, edgeDark);
+      }
+
+      this.addBuildingRoof(b);
+    }
+
+    uploadToGL() {
+      const triArray = new Float32Array(this.triVerts);
+      const triBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, triBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, triArray, gl.STATIC_DRAW);
+
+      const lineArray = new Float32Array(this.lineVerts);
+      const lineBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, lineBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, lineArray, gl.STATIC_DRAW);
+
+      return {
+        triBuf,
+        triCount: this.triVerts.length / 9,
+        lineBuf,
+        lineCount: this.lineVerts.length / 9
+      };
+    }
+  }
+
+  function buildEnvironmentMesh() {
+    const mb = new MeshBuilder();
+    const borderCol = [0.28, 0.34, 0.42];
+
+    mb.addQuad([-182, 0.0, -124], [76, 0.0, -124], [76, 0.0, 136], [-182, 0.0, 136], [0.87, 0.90, 0.93], borderCol);
+    mb.addQuad([74, 0.0, -96], [220, 0.0, -96], [220, 0.0, 26], [74, 0.0, 26], [0.87, 0.90, 0.93], borderCol);
+
+    const fx1 = 82, fx2 = 212, fz1 = -88, fz2 = 18;
+    mb.addQuad([fx1, 0.08, fz1], [fx2, 0.08, fz1], [fx2, 0.08, fz2], [fx1, 0.08, fz2], [0.22, 0.72, 0.36], [0.10, 0.45, 0.20]);
+
+    const gx1 = 92, gx2 = 202, gz1 = -78, gz2 = 8;
+    const gMidX = (gx1 + gx2) / 2;
+    const gMidZ = (gz1 + gz2) / 2;
+    const lineCol = [0.98, 0.99, 1.0];
+    const lw = 0.7;
+
+    mb.addQuad([gx1, 0.14, gz1], [gx2, 0.14, gz1], [gx2, 0.14, gz1 + lw], [gx1, 0.14, gz1 + lw], lineCol);
+    mb.addQuad([gx1, 0.14, gz2 - lw], [gx2, 0.14, gz2 - lw], [gx2, 0.14, gz2], [gx1, 0.14, gz2], lineCol);
+    mb.addQuad([gx1, 0.14, gz1], [gx1 + lw, 0.14, gz1], [gx1 + lw, 0.14, gz2], [gx1, 0.14, gz2], lineCol);
+    mb.addQuad([gx2 - lw, 0.14, gz1], [gx2, 0.14, gz1], [gx2, 0.14, gz2], [gx2 - lw, 0.14, gz2], lineCol);
+    mb.addQuad([gMidX - lw / 2, 0.14, gz1], [gMidX + lw / 2, 0.14, gz1], [gMidX + lw / 2, 0.14, gz2], [gMidX - lw / 2, 0.14, gz2], lineCol);
+
+    const segs = 36;
+    const radOut = 11.5, radIn = 10.8;
+    for (let i = 0; i < segs; i++) {
+      const a1 = (i / segs) * Math.PI * 2;
+      const a2 = ((i + 1) / segs) * Math.PI * 2;
+      mb.addQuad(
+        [gMidX + Math.cos(a1) * radIn, 0.14, gMidZ + Math.sin(a1) * radIn],
+        [gMidX + Math.cos(a1) * radOut, 0.14, gMidZ + Math.sin(a1) * radOut],
+        [gMidX + Math.cos(a2) * radOut, 0.14, gMidZ + Math.sin(a2) * radOut],
+        [gMidX + Math.cos(a2) * radIn, 0.14, gMidZ + Math.sin(a2) * radIn],
+        lineCol
+      );
+    }
+
+    const addRectOutline = (rx1, rz1, rx2, rz2) => {
+      mb.addQuad([rx1, 0.14, rz1], [rx2, 0.14, rz1], [rx2, 0.14, rz1 + lw], [rx1, 0.14, rz1 + lw], lineCol);
+      mb.addQuad([rx1, 0.14, rz2 - lw], [rx2, 0.14, rz2 - lw], [rx2, 0.14, rz2], [rx1, 0.14, rz2], lineCol);
+      mb.addQuad([rx1, 0.14, rz1], [rx1 + lw, 0.14, rz1], [rx1 + lw, 0.14, rz2], [rx1, 0.14, rz2], lineCol);
+      mb.addQuad([rx2 - lw, 0.14, rz1], [rx2, 0.14, rz1], [rx2, 0.14, rz2], [rx2 - lw, 0.14, rz2], lineCol);
+    };
+    addRectOutline(gx1, gMidZ - 18, gx1 + 16, gMidZ + 18);
+    addRectOutline(gx1, gMidZ - 8, gx1 + 6, gMidZ + 8);
+    addRectOutline(gx2 - 16, gMidZ - 18, gx2, gMidZ + 18);
+    addRectOutline(gx2 - 6, gMidZ - 8, gx2, gMidZ + 8);
+
+    const roadCol = [0.16, 0.19, 0.25];
+    mb.addQuad([-186, 0.06, 136], [48, 0.06, 136], [48, 0.06, 148], [-186, 0.06, 148], roadCol, borderCol);
+    mb.addQuad([2, 0.06, 54], [43, 0.06, 54], [43, 0.06, 136], [2, 0.06, 136], roadCol, borderCol);
+    for (let pz = 64; pz <= 108; pz += 6) {
+      mb.addQuad([5, 0.11, pz], [13, 0.11, pz], [13, 0.11, pz + 0.35], [5, 0.11, pz + 0.35], lineCol);
+      mb.addQuad([32, 0.11, pz], [40, 0.11, pz], [40, 0.11, pz + 0.35], [32, 0.11, pz + 0.35], lineCol);
+    }
+
+    mb.addQuad([-86, 0.06, 56], [40, 0.06, 56], [40, 0.06, 60], [-86, 0.06, 60], roadCol);
+    mb.addQuad([-86, 0.06, 28], [2, 0.06, 28], [2, 0.06, 32], [-86, 0.06, 32], roadCol);
+    mb.addQuad([-86, 0.06, -8], [72, 0.06, -8], [72, 0.06, -4], [-86, 0.06, -4], roadCol);
+
+    const fenceCol = [0.78, 0.82, 0.87];
+    const fenceEdge = [0.35, 0.40, 0.48];
+    mb.addBox(-53, 0, -124, 258, 2.4, 1.0, fenceCol, fenceEdge);
+    mb.addBox(76, 0, -110, 1.0, 2.4, 28, fenceCol, fenceEdge);
+    mb.addBox(148, 0, -96, 144, 2.4, 1.0, fenceCol, fenceEdge);
+    mb.addBox(220, 0, -35, 1.0, 2.4, 122, fenceCol, fenceEdge);
+    mb.addBox(148, 0, 26, 144, 2.4, 1.0, fenceCol, fenceEdge);
+    mb.addBox(76, 0, 81, 1.0, 2.4, 110, fenceCol, fenceEdge);
+    mb.addBox(-182, 0, 6, 1.0, 2.4, 260, fenceCol, fenceEdge);
+
+    EXTRA_STRUCTURES.forEach(st => mb.addExtraStructure(st));
+
+    return mb.uploadToGL();
+  }
+
+  function buildFireRouteMeshes() {
+    const yFloat = 2.6;
+
+    const mbSouth = new MeshBuilder();
+    mbSouth.addGlowingPathSegment(-145, 86, 70, 86, yFloat, 2.8);
+    mbSouth.addGlowingPathSegment(70, 86, 70, 14, yFloat, 2.8);
+    mbSouth.addGlowingPathSegment(70, 14, 108, 14, yFloat, 3.2);
+
+    const mbMid = new MeshBuilder();
+    mbMid.addGlowingPathSegment(-155, 29, 108, 29, yFloat, 2.8);
+    mbMid.addGlowingPathSegment(-136, 16, -136, 29, yFloat, 2.2);
+    mbMid.addGlowingPathSegment(108, 29, 108, 8, yFloat, 3.2);
+
+    const mbNorth = new MeshBuilder();
+    mbNorth.addGlowingPathSegment(-155, -38, 108, -38, yFloat, 2.8);
+    mbNorth.addGlowingPathSegment(-136, -90, -136, -38, yFloat, 2.2);
+    mbNorth.addGlowingPathSegment(108, -38, 108, -18, yFloat, 3.2);
+
+    const mbAssembly = new MeshBuilder();
+    mbAssembly.addGlowingPathSegment(96, -24, 152, -24, 1.4, 2.2);
+    mbAssembly.addGlowingPathSegment(96, 10, 152, 10, 1.4, 2.2);
+    mbAssembly.addGlowingPathSegment(96, -24, 96, 10, 1.4, 2.2);
+    mbAssembly.addGlowingPathSegment(152, -24, 152, 10, 1.4, 2.2);
+
+    return {
+      south: mbSouth.uploadToGL(),
+      mid: mbMid.uploadToGL(),
+      north: mbNorth.uploadToGL(),
+      assembly: mbAssembly.uploadToGL()
+    };
+  }
+
+  const envMesh = buildEnvironmentMesh();
+  const fireRouteMeshes = buildFireRouteMeshes();
+  const blockBodyMeshes = {};
+  const blockRoofMeshes = {};
+  const roomHighlightMeshes = {};
+
+  BLOCK_ORDER.forEach(code => {
+    const mbBody = new MeshBuilder();
+    mbBody.addSegmentedBuildingBody(BLOCK_DATA[code]);
+    blockBodyMeshes[code] = mbBody.uploadToGL();
+
+    const mbRoof = new MeshBuilder();
+    mbRoof.addBuildingRoof(BLOCK_DATA[code]);
+    blockRoofMeshes[code] = mbRoof.uploadToGL();
+  });
+
+  ROOM_INDEX.forEach(room => {
+    const mbRoom = new MeshBuilder();
+    const rb = room.bounds;
+    mbRoom.addBox(rb.cx, rb.yMin - 0.05, rb.cz, rb.w + 0.35, rb.h + 0.10, rb.d + 0.35, [1.0, 0.92, 0.25], [1.0, 1.0, 1.0]);
+    roomHighlightMeshes[room.id] = mbRoom.uploadToGL();
+  });
+
+  // =========================================================================
+  // 4. MATEMATIK MATRIKS
+  // =========================================================================
+  function mat4Identity() {
+    return new Float32Array([
+      1, 0, 0, 0,
+      0, 1, 0, 0,
+      0, 0, 1, 0,
+      0, 0, 0, 1
+    ]);
+  }
+
+  function mat4Multiply(a, b) {
+    const out = new Float32Array(16);
+    for (let c = 0; c < 4; c++) {
+      for (let r = 0; r < 4; r++) {
+        out[c * 4 + r] =
+          a[0 * 4 + r] * b[c * 4 + 0] +
+          a[1 * 4 + r] * b[c * 4 + 1] +
+          a[2 * 4 + r] * b[c * 4 + 2] +
+          a[3 * 4 + r] * b[c * 4 + 3];
+      }
+    }
+    return out;
+  }
+
+  function mat4Perspective(fovRad, aspect, near, far) {
+    const f = 1.0 / Math.tan(fovRad / 2);
+    const nf = 1 / (near - far);
+    return new Float32Array([
+      f / aspect, 0, 0, 0,
+      0, f, 0, 0,
+      0, 0, (far + near) * nf, -1,
+      0, 0, 2 * far * near * nf, 0
+    ]);
+  }
+
+  function mat4LookAt(eye, center, up) {
+    let zx = eye[0] - center[0];
+    let zy = eye[1] - center[1];
+    let zz = eye[2] - center[2];
+    let len = Math.hypot(zx, zy, zz) || 1;
+    zx /= len; zy /= len; zz /= len;
+
+    let xx = up[1] * zz - up[2] * zy;
+    let xy = up[2] * zx - up[0] * zz;
+    let xz = up[0] * zy - up[1] * zx;
+    len = Math.hypot(xx, xy, xz) || 1;
+    xx /= len; xy /= len; xz /= len;
+
+    const yx = zy * xz - zz * xy;
+    const yy = zz * xx - zx * xz;
+    const yz = zx * xy - zy * xx;
+
+    return new Float32Array([
+      xx, yx, zx, 0,
+      xy, yy, zy, 0,
+      xz, yz, zz, 0,
+      -(xx * eye[0] + xy * eye[1] + xz * eye[2]),
+      -(yx * eye[0] + yy * eye[1] + yz * eye[2]),
+      -(zx * eye[0] + zy * eye[1] + zz * eye[2]),
+      1
+    ]);
+  }
+
+  function mat4Invert(m) {
+    const inv = new Float32Array(16);
+    inv[0] = m[5]*m[10]*m[15] - m[5]*m[11]*m[14] - m[9]*m[6]*m[15] + m[9]*m[7]*m[14] + m[13]*m[6]*m[11] - m[13]*m[7]*m[10];
+    inv[4] = -m[4]*m[10]*m[15] + m[4]*m[11]*m[14] + m[8]*m[6]*m[15] - m[8]*m[7]*m[14] - m[12]*m[6]*m[11] + m[12]*m[7]*m[10];
+    inv[8] = m[4]*m[9]*m[15] - m[4]*m[11]*m[13] - m[8]*m[5]*m[15] + m[8]*m[7]*m[13] + m[12]*m[5]*m[11] - m[12]*m[7]*m[9];
+    inv[12] = -m[4]*m[9]*m[14] + m[4]*m[10]*m[13] + m[8]*m[5]*m[14] - m[8]*m[6]*m[13] - m[12]*m[5]*m[10] + m[12]*m[6]*m[9];
+    inv[1] = -m[1]*m[10]*m[15] + m[1]*m[11]*m[14] + m[9]*m[2]*m[15] - m[9]*m[3]*m[14] - m[13]*m[2]*m[11] + m[13]*m[3]*m[10];
+    inv[5] = m[0]*m[10]*m[15] - m[0]*m[11]*m[14] - m[8]*m[2]*m[15] + m[8]*m[3]*m[14] + m[12]*m[2]*m[11] - m[12]*m[3]*m[10];
+    inv[9] = -m[0]*m[9]*m[15] + m[0]*m[11]*m[13] + m[8]*m[1]*m[15] - m[8]*m[3]*m[13] - m[12]*m[1]*m[11] + m[12]*m[3]*m[9];
+    inv[13] = m[0]*m[9]*m[14] - m[0]*m[10]*m[13] - m[8]*m[1]*m[14] + m[8]*m[2]*m[13] + m[12]*m[1]*m[10] - m[12]*m[2]*m[9];
+    inv[2] = m[1]*m[6]*m[15] - m[1]*m[7]*m[14] - m[5]*m[2]*m[15] + m[5]*m[3]*m[14] + m[13]*m[2]*m[7] - m[13]*m[3]*m[6];
+    inv[6] = -m[0]*m[6]*m[15] + m[0]*m[7]*m[14] + m[4]*m[2]*m[15] - m[4]*m[3]*m[14] - m[12]*m[2]*m[7] + m[12]*m[3]*m[6];
+    inv[10] = m[0]*m[5]*m[15] - m[0]*m[7]*m[13] - m[4]*m[1]*m[15] + m[4]*m[3]*m[13] + m[12]*m[1]*m[7] - m[12]*m[3]*m[5];
+    inv[14] = -m[0]*m[5]*m[14] + m[0]*m[6]*m[13] + m[4]*m[1]*m[14] - m[4]*m[2]*m[13] - m[12]*m[1]*m[6] + m[12]*m[2]*m[5];
+    inv[3] = -m[1]*m[6]*m[11] + m[1]*m[7]*m[10] + m[5]*m[2]*m[11] - m[5]*m[3]*m[10] - m[9]*m[2]*m[7] + m[9]*m[3]*m[6];
+    inv[7] = m[0]*m[6]*m[11] - m[0]*m[7]*m[10] - m[4]*m[2]*m[11] + m[4]*m[3]*m[10] + m[8]*m[2]*m[7] - m[8]*m[3]*m[6];
+    inv[11] = -m[0]*m[5]*m[11] + m[0]*m[7]*m[9] + m[4]*m[1]*m[11] - m[4]*m[3]*m[9] - m[8]*m[1]*m[7] + m[8]*m[3]*m[5];
+    inv[15] = m[0]*m[5]*m[10] - m[0]*m[6]*m[9] - m[4]*m[1]*m[10] + m[4]*m[2]*m[9] + m[8]*m[1]*m[6] - m[8]*m[2]*m[5];
+
+    let det = m[0]*inv[0] + m[1]*inv[4] + m[2]*inv[8] + m[3]*inv[12];
+    if (!det) return null;
+    det = 1.0 / det;
+    for (let i = 0; i < 16; i++) inv[i] *= det;
+    return inv;
+  }
+
+  function transformVec4(m, v) {
+    return [
+      m[0]*v[0] + m[4]*v[1] + m[8]*v[2] + m[12]*v[3],
+      m[1]*v[0] + m[5]*v[1] + m[9]*v[2] + m[13]*v[3],
+      m[2]*v[0] + m[6]*v[1] + m[10]*v[2] + m[14]*v[3],
+      m[3]*v[0] + m[7]*v[1] + m[11]*v[2] + m[15]*v[3]
+    ];
+  }
+
+  // =========================================================================
+  // 5. KAMERA, MOD GABUNGAN & KAWALAN
+  // =========================================================================
+  const DEFAULT_CAMERA_TAPAK = {
+    yaw: 0.56,
+    pitch: 0.72,
+    distance: 285,
+    targetX: -20,
+    targetY: 2,
+    targetZ: 10
+  };
+
+  const DEFAULT_CAMERA_FIRE = {
+    yaw: 0.52,
+    pitch: 0.74,
+    distance: 295,
+    targetX: 0,
+    targetY: 2,
+    targetZ: 8
+  };
+
+  const TOP_CAMERA = {
+    yaw: 0.0,
+    pitch: 1.54,
+    distance: 320,
+    targetX: 0,
+    targetY: 0,
+    targetZ: 7
+  };
+
+  const camera = { ...DEFAULT_CAMERA_TAPAK };
+  const targetCamera = { ...DEFAULT_CAMERA_TAPAK };
+
+  let currentMVP = mat4Identity();
+  let currentEye = [0, 100, 100];
+
+  // Mod aktif: "tapak" (Pelan Tapak & Bilik) atau "fire" (Laluan Kebakaran)
+  let activePlanMode = "tapak";
+  let selectedBlockId = null;
+  let selectedRoomObj = null;
+  let showLabels = true;
+  let hideRoofs = false;
+  let searchQuery = "";
+  let viewMode = "default";
+
+  let isDragging = false;
+  let dragMode = "orbit";
+  let lastPointerX = 0;
+  let lastPointerY = 0;
+  let pointerDownX = 0;
+  let pointerDownY = 0;
+  let initialPinchDist = 0;
+  let initialPinchDistCam = 285;
+
+  function resizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+  window.addEventListener("resize", resizeCanvas);
+  resizeCanvas();
+
+  // =========================================================================
+  // 6. LABEL 3D OVERLAY (BLOK, LALUAN KEBAKARAN & ZON BERKUMPUL)
+  // =========================================================================
+  const labelElements = {};
+  const assemblyZoneTag = document.getElementById("assemblyZoneTag");
+  const pillCorridorSouth = document.getElementById("pillCorridorSouth");
+  const pillCorridorMid = document.getElementById("pillCorridorMid");
+  const pillCorridorNorth = document.getElementById("pillCorridorNorth");
+
+  function init3DLabels() {
+    BLOCK_ORDER.forEach(code => {
+      const tag = document.createElement("div");
+      tag.className = "block-3d-tag";
+      tag.innerHTML = `<div class="tag-top">BLOK</div><div class="tag-code">${code}</div>`;
+      tag.addEventListener("click", e => {
+        e.stopPropagation();
+        focusOnBlock(code);
+      });
+      labelsOverlay.appendChild(tag);
+      labelElements[code] = tag;
+    });
+  }
+
+  function projectToScreen(wx, wy, wz) {
+    const clip = transformVec4(currentMVP, [wx, wy, wz, 1.0]);
+    if (clip[3] <= 0.1) return null;
+    const ndcX = clip[0] / clip[3];
+    const ndcY = clip[1] / clip[3];
+    const ndcZ = clip[2] / clip[3];
+    if (ndcZ < -1 || ndcZ > 1 || ndcX < -1.18 || ndcX > 1.18 || ndcY < -1.18 || ndcY > 1.18) {
+      return null;
+    }
+    return {
+      x: (ndcX * 0.5 + 0.5) * window.innerWidth,
+      y: (-ndcY * 0.5 + 0.5) * window.innerHeight
+    };
+  }
+
+  function update3DLabels() {
+    BLOCK_ORDER.forEach(code => {
+      const b = BLOCK_DATA[code];
+      const el = labelElements[code];
+      const isSelected = selectedBlockId === code;
+      const isMatch = checkBlockMatchesSearch(b, searchQuery);
+
+      if ((!showLabels && !isSelected && !isMatch) || (selectedRoomObj && isSelected)) {
+        el.style.display = "none";
+        return;
+      }
+
+      const pos = projectToScreen(b.x, hideRoofs ? b.h + 2 : b.labelHeight, b.z);
+      if (!pos) {
+        el.style.display = "none";
+        return;
+      }
+
+      el.style.display = "block";
+      el.style.left = `${pos.x.toFixed(1)}px`;
+      el.style.top = `${pos.y.toFixed(1)}px`;
+      el.classList.toggle("active", isSelected);
+      el.classList.toggle("match", isMatch && !isSelected);
+    });
+
+    const isFireMode = activePlanMode === "fire";
+    const activeCorridor = selectedBlockId ? BLOCK_DATA[selectedBlockId].corridorId : null;
+
+    if (isFireMode) {
+      const pAssembly = projectToScreen(135, 8.5, -18);
+      if (pAssembly) {
+        assemblyZoneTag.style.display = "block";
+        assemblyZoneTag.style.left = `${pAssembly.x.toFixed(1)}px`;
+        assemblyZoneTag.style.top = `${pAssembly.y.toFixed(1)}px`;
+      } else {
+        assemblyZoneTag.style.display = "none";
+      }
+
+      const corridors = [
+        { el: pillCorridorSouth, x: -24, y: 4.8, z: 86, id: "south" },
+        { el: pillCorridorMid, x: -24, y: 4.8, z: 29, id: "mid" },
+        { el: pillCorridorNorth, x: -24, y: 4.8, z: -38, id: "north" }
+      ];
+
+      corridors.forEach(c => {
+        const pos = projectToScreen(c.x, c.y, c.z);
+        if (pos && camera.distance > 110) {
+          c.el.style.display = "block";
+          c.el.style.left = `${pos.x.toFixed(1)}px`;
+          c.el.style.top = `${pos.y.toFixed(1)}px`;
+          c.el.classList.toggle("highlight-route", activeCorridor === c.id);
+        } else {
+          c.el.style.display = "none";
+        }
+      });
+    } else {
+      assemblyZoneTag.style.display = "none";
+      pillCorridorSouth.style.display = "none";
+      pillCorridorMid.style.display = "none";
+      pillCorridorNorth.style.display = "none";
+    }
+
+    if (selectedRoomObj) {
+      const rb = selectedRoomObj.bounds;
+      const pos = projectToScreen(rb.cx, rb.yMax + 1.2, rb.cz);
+      if (pos) {
+        roomCallout.style.display = "block";
+        roomCallout.style.left = `${pos.x.toFixed(1)}px`;
+        roomCallout.style.top = `${pos.y.toFixed(1)}px`;
+        document.getElementById("roomCalloutSub").textContent = `${selectedRoomObj.floorTitle} • BLOK ${selectedRoomObj.blockCode}`;
+        document.getElementById("roomCalloutTitle").textContent = selectedRoomObj.name;
+      } else {
+        roomCallout.style.display = "none";
+      }
+    } else {
+      roomCallout.style.display = "none";
+    }
+  }
+
+  // =========================================================================
+  // 7. RAYCASTING 3D
+  // =========================================================================
+  function intersectRayAABB(p0, dir, minX, minY, minZ, maxX, maxY, maxZ) {
+    let tmin = -Infinity, tmax = Infinity;
+    const axes = [
+      [p0[0], dir[0], minX, maxX],
+      [p0[1], dir[1], minY, maxY],
+      [p0[2], dir[2], minZ, maxZ]
+    ];
+
+    for (let i = 0; i < 3; i++) {
+      const [orig, d, bmin, bmax] = axes[i];
+      if (Math.abs(d) < 1e-6) {
+        if (orig < bmin || orig > bmax) return null;
+      } else {
+        let t1 = (bmin - orig) / d;
+        let t2 = (bmax - orig) / d;
+        if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+        tmin = Math.max(tmin, t1);
+        tmax = Math.min(tmax, t2);
+        if (tmin > tmax) return null;
+      }
+    }
+    return tmin >= 0 ? tmin : null;
+  }
+
+  function handleCanvasPick(clientX, clientY) {
+    const invMVP = mat4Invert(currentMVP);
+    if (!invMVP) return;
+
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const ndcX = (clientX / w) * 2 - 1;
+    const ndcY = -(clientY / h) * 2 + 1;
+
+    const nearWorld = transformVec4(invMVP, [ndcX, ndcY, -1, 1]);
+    const farWorld = transformVec4(invMVP, [ndcX, ndcY, 1, 1]);
+
+    const p0 = [nearWorld[0]/nearWorld[3], nearWorld[1]/nearWorld[3], nearWorld[2]/nearWorld[3]];
+    const p1 = [farWorld[0]/farWorld[3], farWorld[1]/farWorld[3], farWorld[2]/farWorld[3]];
+
+    let dx = p1[0] - p0[0], dy = p1[1] - p0[1], dz = p1[2] - p0[2];
+    const len = Math.hypot(dx, dy, dz) || 1;
+    const dir = [dx / len, dy / len, dz / len];
+
+    if (selectedBlockId && camera.distance < 155) {
+      let closestRoomT = Infinity;
+      let hitRoom = null;
+      ROOM_INDEX.forEach(room => {
+        if (room.blockCode !== selectedBlockId) return;
+        const rb = room.bounds;
+        const t = intersectRayAABB(p0, dir, rb.xMin, rb.yMin, rb.zMin, rb.xMax, rb.yMax, rb.zMax);
+        if (t !== null && t < closestRoomT) {
+          closestRoomT = t;
+          hitRoom = room;
+        }
+      });
+      if (hitRoom) {
+        focusOnRoom(hitRoom);
+        return;
+      }
+    }
+
+    let closestBlockT = Infinity;
+    let hitCode = null;
+    BLOCK_ORDER.forEach(code => {
+      const b = BLOCK_DATA[code];
+      const topY = hideRoofs ? b.h : b.h + 5.5;
+      const t = intersectRayAABB(
+        p0, dir,
+        b.x - b.w / 2 - 1.5, 0, b.z - b.d / 2 - 1.5,
+        b.x + b.w / 2 + 1.5, topY, b.z + b.d / 2 + 1.5
+      );
+      if (t !== null && t < closestBlockT) {
+        closestBlockT = t;
+        hitCode = code;
+      }
+    });
+
+    if (hitCode) {
+      focusOnBlock(hitCode);
+    }
+  }
+
+  // =========================================================================
+  // 8. RENDER
+  // =========================================================================
+  function bindAndDrawMesh(mesh, highlightLevel, isGlowRoute = false) {
+    const STRIDE = 9 * 4;
+    gl.uniform1f(locHighlight, highlightLevel);
+    gl.uniform1f(locIsGlowRoute, isGlowRoute ? 1.0 : 0.0);
+
+    gl.uniform1f(locIsLine, 0.0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, mesh.triBuf);
+    gl.vertexAttribPointer(locPosition, 3, gl.FLOAT, false, STRIDE, 0);
+    gl.enableVertexAttribArray(locPosition);
+    gl.vertexAttribPointer(locNormal, 3, gl.FLOAT, false, STRIDE, 3 * 4);
+    gl.enableVertexAttribArray(locNormal);
+    gl.vertexAttribPointer(locColor, 3, gl.FLOAT, false, STRIDE, 6 * 4);
+    gl.enableVertexAttribArray(locColor);
+    gl.drawArrays(gl.TRIANGLES, 0, mesh.triCount);
+
+    if (mesh.lineCount > 0) {
+      gl.uniform1f(locIsLine, 1.0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.lineBuf);
+      gl.vertexAttribPointer(locPosition, 3, gl.FLOAT, false, STRIDE, 0);
+      gl.vertexAttribPointer(locNormal, 3, gl.FLOAT, false, STRIDE, 3 * 4);
+      gl.vertexAttribPointer(locColor, 3, gl.FLOAT, false, STRIDE, 6 * 4);
+      gl.drawArrays(gl.LINES, 0, mesh.lineCount);
+    }
+  }
+
+  function updateCameraSmooth() {
+    const lerp = 0.14;
+    camera.yaw += (targetCamera.yaw - camera.yaw) * lerp;
+    camera.pitch += (targetCamera.pitch - camera.pitch) * lerp;
+    camera.distance += (targetCamera.distance - camera.distance) * lerp;
+    camera.targetX += (targetCamera.targetX - camera.targetX) * lerp;
+    camera.targetY += (targetCamera.targetY - camera.targetY) * lerp;
+    camera.targetZ += (targetCamera.targetZ - camera.targetZ) * lerp;
+  }
+
+  function render(nowMs) {
+    const timeSec = (nowMs || 0) * 0.001;
+    updateCameraSmooth();
+
+    gl.clearColor(0.84, 0.90, 0.96, 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+    const cosP = Math.cos(camera.pitch);
+    const sinP = Math.sin(camera.pitch);
+    const sinY = Math.sin(camera.yaw);
+    const cosY = Math.cos(camera.yaw);
+
+    const panBiasX = (window.innerWidth > 960 && selectedBlockId) ? 10 * cosY : 0;
+    const panBiasZ = (window.innerWidth > 960 && selectedBlockId) ? -10 * sinY : 0;
+
+    const cx = camera.targetX + panBiasX;
+    const cy = camera.targetY;
+    const cz = camera.targetZ + panBiasZ;
+
+    currentEye = [
+      cx + camera.distance * cosP * sinY,
+      cy + camera.distance * sinP,
+      cz + camera.distance * cosP * cosY
+    ];
+
+    const aspect = canvas.width / Math.max(1, canvas.height);
+    const proj = mat4Perspective(42 * Math.PI / 180, aspect, 2.0, 1500.0);
+    const view = mat4LookAt(currentEye, [cx, cy, cz], [0, 1, 0]);
+    currentMVP = mat4Multiply(proj, view);
+
+    gl.uniformMatrix4fv(locMVP, false, currentMVP);
+    gl.uniform3f(locLightDir, 0.55, 0.85, 0.45);
+    gl.uniform1f(locTime, timeSec);
+
+    bindAndDrawMesh(envMesh, 0.0, false);
+
+    // Lukis Laluan Kebakaran Bercahaya apabila Mod Laluan Kebakaran aktif
+    if (activePlanMode === "fire") {
+      const activeCorridor = selectedBlockId ? BLOCK_DATA[selectedBlockId].corridorId : null;
+      bindAndDrawMesh(fireRouteMeshes.south, activeCorridor === "south" ? 1.0 : 0.0, true);
+      bindAndDrawMesh(fireRouteMeshes.mid, activeCorridor === "mid" ? 1.0 : 0.0, true);
+      bindAndDrawMesh(fireRouteMeshes.north, activeCorridor === "north" ? 1.0 : 0.0, true);
+      bindAndDrawMesh(fireRouteMeshes.assembly, 1.0, true);
+    }
+
+    BLOCK_ORDER.forEach(code => {
+      const isSelected = selectedBlockId === code;
+      const isMatch = checkBlockMatchesSearch(BLOCK_DATA[code], searchQuery);
+      const hl = (isSelected && !selectedRoomObj) || isMatch ? 1.0 : 0.0;
+
+      bindAndDrawMesh(blockBodyMeshes[code], hl, false);
+      if (!hideRoofs) {
+        bindAndDrawMesh(blockRoofMeshes[code], hl, false);
+      }
+    });
+
+    if (selectedRoomObj && roomHighlightMeshes[selectedRoomObj.id]) {
+      bindAndDrawMesh(roomHighlightMeshes[selectedRoomObj.id], 2.0, false);
+    }
+
+    update3DLabels();
+    requestAnimationFrame(render);
+  }
+
+  // =========================================================================
+  // 9. PENUKARAN MOD PELAN & FUNGSI FOKUS
+  // =========================================================================
+  function setPlanMode(mode) {
+    activePlanMode = mode;
+    const isFire = mode === "fire";
+
+    // Kemas kini butang tab utama
+    document.getElementById("btnModeTapak").classList.toggle("active-tapak", !isFire);
+    document.getElementById("btnModeFire").classList.toggle("active-fire", isFire);
+
+    // Kemas kini kad identiti atas
+    document.getElementById("crestText").textContent = isFire ? "EXIT" : "SMKTA";
+    document.getElementById("crestText").style.color = isFire ? "#34d399" : "#facc15";
+    document.getElementById("headerTitle").innerHTML = isFire
+      ? `PELAN LALUAN KEBAKARAN 3D — SMK TENGKU ABDULLAH <span class="brand-badge">2026</span>`
+      : `PELAN TAPAK &amp; BILIK 3D — SMK TENGKU ABDULLAH <span class="brand-badge">2026</span>`;
+    document.getElementById("headerSubtitle").textContent = isFire
+      ? "Petunjuk Arah Kecemasan Bercahaya Setiap Blok Menuju ke Padang Bola Sepak"
+      : "Pelan Interaktif 3D & Lokasi Terperinci Bilik/Kelas (WebGL 3D Orbit)";
+
+    // Kemas kini panel bawah
+    document.getElementById("dockTitleText").innerHTML = isFire
+      ? `<span>📂</span> SENARAI FOLDER BLOK &amp; LALUAN KEBAKARAN (A – N)`
+      : `<span>📂</span> SENARAI FOLDER BLOK (A – N)`;
+    const countBadge = document.getElementById("dockCountBadge");
+    countBadge.textContent = isFire ? "15 Blok • 3 Koridor Utama ke Padang" : "15 Blok Bangunan";
+    countBadge.classList.toggle("fire-badge", isFire);
+
+    // Kemas kini panel info kanan
+    const infoPanel = document.getElementById("infoPanel");
+    infoPanel.classList.toggle("fire-theme", isFire);
+    document.getElementById("fireEscapeCard").style.display = isFire ? "flex" : "none";
+    document.getElementById("btnViewFullEscape").style.display = isFire ? "inline-block" : "none";
+
+    // Kemas kini legenda dan ribbon butang blok
+    updateLegendBar();
+    buildBlockButtons();
+    updateActiveButtons();
+
+    if (selectedBlockId) {
+      renderInfoPanel(BLOCK_DATA[selectedBlockId]);
+    } else if (viewMode !== "top") {
+      Object.assign(targetCamera, isFire ? DEFAULT_CAMERA_FIRE : DEFAULT_CAMERA_TAPAK);
+    }
+  }
+
+  function updateLegendBar() {
+    const legend = document.getElementById("legendContainer");
+    const previewHint = document.getElementById("dockPreviewHint");
+
+    if (activePlanMode === "fire") {
+      legend.innerHTML = `
+        <span class="legend-item"><span class="dot glow-route"></span> Arah Laluan Kecemasan Bercahaya (Menuju Padang)</span>
+        <span class="legend-item"><span class="dot" style="background:#facc15;"></span> Kelas</span>
+        <span class="legend-item"><span class="dot" style="background:#64748b;"></span> Bilik Khas</span>
+        <span class="legend-item"><span class="dot" style="background:#22c55e;"></span> Padang (Zon Berkumpul)</span>
+      `;
+      previewHint.style.color = "#6ee7b7";
+      previewHint.textContent = "🚨 Pilih mana-mana blok untuk lihat arahan laluan kecemasan terus ke Padang";
+    } else {
+      legend.innerHTML = `
+        <span class="legend-item"><span class="dot" style="background:#facc15;"></span> Kelas / Bengkel</span>
+        <span class="legend-item"><span class="dot" style="background:#64748b;"></span> Bilik Khas / Makmal / Pejabat</span>
+        <span class="legend-item"><span class="dot" style="background:#06b6d4;"></span> Kantin</span>
+        <span class="legend-item"><span class="dot" style="background:#22c55e;"></span> Padang Bola Sepak</span>
+      `;
+      previewHint.style.color = "#93c5fd";
+      previewHint.textContent = "🖱️ Klik/seret folder blok di atas atau klik bangunan 3D untuk fokus lokasi";
+    }
+  }
+
+  function checkBlockMatchesSearch(block, query) {
+    if (!query || query.trim() === "") return false;
+    const q = query.trim().toLowerCase();
+    if (block.code.toLowerCase() === q || block.name.toLowerCase().includes(q)) return true;
+    for (const fl of block.floors) {
+      for (const rm of fl.rooms) {
+        if (rm.name.toLowerCase().includes(q)) return true;
+      }
+    }
+    return false;
+  }
+
+  function focusOnBlock(code) {
+    selectedRoomObj = null;
+    document.getElementById("selectedRoomBanner").style.display = "none";
+
+    if (!code || !BLOCK_DATA[code]) {
+      selectedBlockId = null;
+      document.getElementById("infoPanel").classList.add("hidden");
+      updateActiveButtons();
+      if (viewMode === "top") {
+        Object.assign(targetCamera, TOP_CAMERA);
+      } else {
+        Object.assign(targetCamera, activePlanMode === "fire" ? DEFAULT_CAMERA_FIRE : DEFAULT_CAMERA_TAPAK);
+      }
+      return;
+    }
+
+    selectedBlockId = code;
+    const b = BLOCK_DATA[code];
+
+    targetCamera.targetX = b.x;
+    targetCamera.targetY = b.h * 0.45;
+    targetCamera.targetZ = b.z;
+    targetCamera.distance = viewMode === "top" ? 135 : 122;
+
+    if (viewMode !== "top") {
+      targetCamera.pitch = 0.63;
+    }
+
+    updateActiveButtons();
+    renderInfoPanel(b);
+
+    const activeBtn = document.querySelector(`.block-btn[data-code="${code}"]`);
+    if (activeBtn) {
+      activeBtn.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    }
+  }
+
+  function focusOnRoom(room) {
+    if (!room) return;
+    selectedBlockId = room.blockCode;
+    selectedRoomObj = room;
+
+    const b = BLOCK_DATA[room.blockCode];
+    const rb = room.bounds;
+
+    targetCamera.targetX = rb.cx;
+    targetCamera.targetY = rb.cy;
+    targetCamera.targetZ = rb.cz;
+    targetCamera.distance = viewMode === "top" ? 72 : 62;
+
+    if (viewMode !== "top") {
+      targetCamera.pitch = 0.48;
+      if (b.orientation === "vertical") {
+        targetCamera.yaw = 1.25;
+      } else {
+        targetCamera.yaw = 0.22;
+      }
+    }
+
+    updateActiveButtons();
+    renderInfoPanel(b);
+
+    const banner = document.getElementById("selectedRoomBanner");
+    banner.style.display = "flex";
+    document.getElementById("selectedRoomText").textContent = `Lokasi: ${room.name} (${room.floorTitle} • Blok ${room.blockCode})`;
+  }
+
+  function renderInfoPanel(b) {
+    const panel = document.getElementById("infoPanel");
+    document.getElementById("infoBlockCode").textContent = b.code;
+    document.getElementById("infoBlockName").textContent = `${b.name} — ${b.levelsText}`;
+    document.getElementById("infoBlockDesc").textContent = b.zone;
+
+    document.getElementById("fireCorridorBadge").textContent = b.corridorName;
+    document.getElementById("fireEscapeSteps").textContent = b.escapeGuide;
+
+    const container = document.getElementById("infoFloorsContainer");
+    container.innerHTML = "";
+
+    const q = searchQuery.trim().toLowerCase();
+
+    b.floors.forEach(floor => {
+      const row = document.createElement("div");
+      row.className = `floor-row ${floor.isGround ? "ground" : ""}`;
+
+      const labelCell = document.createElement("div");
+      labelCell.className = "floor-label-cell";
+      labelCell.textContent = floor.title;
+      row.appendChild(labelCell);
+
+      const strip = document.createElement("div");
+      strip.className = "floor-cells-strip";
+
+      floor.rooms.forEach(room => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `room-cell-btn ${room.type}`;
+        btn.style.flex = `${room.span || 1} 1 0%`;
+        btn.style.minWidth = room.type === "tangga" ? "28px" : "44px";
+        btn.textContent = room.name;
+        btn.title = `Klik untuk zoom lokasi: ${room.name} (${floor.title})`;
+
+        if (selectedRoomObj && selectedRoomObj.id === room.id) {
+          btn.classList.add("selected-room");
+        }
+        if (q && room.name.toLowerCase().includes(q)) {
+          btn.classList.add("highlight-match");
+        }
+
+        btn.addEventListener("click", () => focusOnRoom(room));
+        strip.appendChild(btn);
+      });
+
+      row.appendChild(strip);
+      container.appendChild(row);
+    });
+
+    panel.classList.remove("hidden");
+  }
+
+  function updateActiveButtons() {
+    document.querySelectorAll(".block-btn").forEach(btn => {
+      const code = btn.getAttribute("data-code");
+      const isHit = code !== "ALL" && checkBlockMatchesSearch(BLOCK_DATA[code], searchQuery);
+      btn.classList.toggle("search-hit", isHit);
+
+      if ((code === "ALL" && selectedBlockId === null) || code === selectedBlockId) {
+        btn.classList.add("active");
+      } else {
+        btn.classList.remove("active");
+      }
+    });
+  }
+
+  function buildBlockButtons() {
+    const grid = document.getElementById("blockGrid");
+    const previewHint = document.getElementById("dockPreviewHint");
+    const isFire = activePlanMode === "fire";
+    grid.innerHTML = "";
+
+    const allBtn = document.createElement("button");
+    allBtn.className = "block-btn all-blocks-btn";
+    if (selectedBlockId === null) allBtn.classList.add("active");
+    allBtn.setAttribute("data-code", "ALL");
+    allBtn.innerHTML = isFire
+      ? `<span class="b-code" style="font-size:12px;">🏃 SEMUA LALUAN (A – N)</span>`
+      : `<span class="b-code" style="font-size:12px;">🏫 SEMUA BLOK (A – N)</span>`;
+    allBtn.addEventListener("click", () => focusOnBlock(null));
+    allBtn.addEventListener("mouseenter", () => {
+      previewHint.textContent = isFire
+        ? "🚨 Paparan penuh 3 koridor laluan kecemasan bercahaya menuju ke Padang Bola Sepak"
+        : "🏫 Paparan keseluruhan 15 blok bangunan SMK Tengku Abdullah";
+    });
+    grid.appendChild(allBtn);
+
+    BLOCK_ORDER.forEach(code => {
+      const b = BLOCK_DATA[code];
+      const btn = document.createElement("button");
+      btn.className = isFire ? "block-btn fire-meta" : "block-btn";
+      if (selectedBlockId === code) btn.classList.add("active");
+      btn.setAttribute("data-code", code);
+      btn.innerHTML = `
+        <span class="b-sub">BLOK</span>
+        <span class="b-code">${code}</span>
+        <span class="b-meta">${isFire ? "➔ Padang" : `${b.levels} Aras`}</span>
+      `;
+      btn.addEventListener("click", () => focusOnBlock(code));
+      btn.addEventListener("mouseenter", () => {
+        previewHint.textContent = isFire
+          ? `🚨 ${b.name} (${b.corridorName}): ${b.escapeGuide}`
+          : `📂 ${b.name}: ${b.zone} (${b.levelsText})`;
+      });
+      grid.appendChild(btn);
+    });
+  }
+
+  // =========================================================================
+  // 10. KAWALAN TETIKUS & SENTUHAN
+  // =========================================================================
+  canvas.addEventListener("contextmenu", e => e.preventDefault());
+
+  canvas.addEventListener("mousedown", e => {
+    isDragging = true;
+    lastPointerX = e.clientX;
+    lastPointerY = e.clientY;
+    pointerDownX = e.clientX;
+    pointerDownY = e.clientY;
+    dragMode = (e.button === 2 || e.shiftKey) ? "pan" : "orbit";
+  });
+
+  window.addEventListener("mousemove", e => {
+    if (!isDragging) return;
+    const dx = e.clientX - lastPointerX;
+    const dy = e.clientY - lastPointerY;
+    lastPointerX = e.clientX;
+    lastPointerY = e.clientY;
+
+    if (dragMode === "orbit") {
+      targetCamera.yaw -= dx * 0.0075;
+      targetCamera.pitch = Math.max(0.14, Math.min(1.55, targetCamera.pitch + dy * 0.0065));
+      if (targetCamera.pitch < 1.35 && viewMode === "top") {
+        viewMode = "default";
+        document.getElementById("btnViewTop").classList.remove("active");
+        document.getElementById("btnViewDefault").classList.add("active");
+      }
+    } else {
+      const panSpeed = camera.distance * 0.0014;
+      const cosY = Math.cos(camera.yaw);
+      const sinY = Math.sin(camera.yaw);
+      targetCamera.targetX -= (dx * cosY + dy * sinY) * panSpeed;
+      targetCamera.targetZ -= (-dx * sinY + dy * cosY) * panSpeed;
+    }
+  });
+
+  window.addEventListener("mouseup", e => {
+    if (!isDragging) return;
+    isDragging = false;
+
+    const dist = Math.hypot(e.clientX - pointerDownX, e.clientY - pointerDownY);
+    if (dist < 6) {
+      handleCanvasPick(e.clientX, e.clientY);
+    }
+  });
+
+  canvas.addEventListener("wheel", e => {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 0.88 : 1.13;
+    targetCamera.distance = Math.max(36, Math.min(580, targetCamera.distance * factor));
+  }, { passive: false });
+
+  canvas.addEventListener("touchstart", e => {
+    if (e.touches.length === 1) {
+      isDragging = true;
+      dragMode = "orbit";
+      lastPointerX = e.touches[0].clientX;
+      lastPointerY = e.touches[0].clientY;
+      pointerDownX = lastPointerX;
+      pointerDownY = lastPointerY;
+    } else if (e.touches.length === 2) {
+      isDragging = false;
+      initialPinchDist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+      initialPinchDistCam = targetCamera.distance;
+      lastPointerX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+      lastPointerY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+    }
+  }, { passive: false });
+
+  canvas.addEventListener("touchmove", e => {
+    e.preventDefault();
+    if (e.touches.length === 1 && isDragging) {
+      const dx = e.touches[0].clientX - lastPointerX;
+      const dy = e.touches[0].clientY - lastPointerY;
+      lastPointerX = e.touches[0].clientX;
+      lastPointerY = e.touches[0].clientY;
+
+      targetCamera.yaw -= dx * 0.0085;
+      targetCamera.pitch = Math.max(0.14, Math.min(1.55, targetCamera.pitch + dy * 0.0075));
+    } else if (e.touches.length === 2) {
+      const curDist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+      if (initialPinchDist > 0) {
+        const scale = initialPinchDist / curDist;
+        targetCamera.distance = Math.max(36, Math.min(580, initialPinchDistCam * scale));
+      }
+      const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+      const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      const dx = midX - lastPointerX;
+      const dy = midY - lastPointerY;
+      lastPointerX = midX;
+      lastPointerY = midY;
+      const panSpeed = camera.distance * 0.0016;
+      const cosY = Math.cos(camera.yaw);
+      const sinY = Math.sin(camera.yaw);
+      targetCamera.targetX -= (dx * cosY + dy * sinY) * panSpeed;
+      targetCamera.targetZ -= (-dx * sinY + dy * cosY) * panSpeed;
+    }
+  }, { passive: false });
+
+  canvas.addEventListener("touchend", e => {
+    if (isDragging && e.changedTouches.length === 1) {
+      const t = e.changedTouches[0];
+      const dist = Math.hypot(t.clientX - pointerDownX, t.clientY - pointerDownY);
+      if (dist < 8) {
+        handleCanvasPick(t.clientX, t.clientY);
+      }
+    }
+    isDragging = false;
+  });
+
+  const blockGridEl = document.getElementById("blockGrid");
+  blockGridEl.addEventListener("wheel", e => {
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+      e.preventDefault();
+      blockGridEl.scrollLeft += e.deltaY;
+    }
+  }, { passive: false });
+
+  document.getElementById("btnScrollLeft").addEventListener("click", () => {
+    blockGridEl.scrollBy({ left: -260, behavior: "smooth" });
+  });
+
+  document.getElementById("btnScrollRight").addEventListener("click", () => {
+    blockGridEl.scrollBy({ left: 260, behavior: "smooth" });
+  });
+
+  const bottomDockPanel = document.getElementById("bottomDockPanel");
+  const dockToggleIcon = document.getElementById("dockToggleIcon");
+  const dockToggleText = document.getElementById("dockToggleText");
+
+  document.getElementById("btnToggleDock").addEventListener("click", () => {
+    const isCollapsed = bottomDockPanel.classList.toggle("collapsed");
+    dockToggleIcon.textContent = isCollapsed ? "▲" : "▼";
+    dockToggleText.textContent = isCollapsed ? "Buka Folder" : "Sembunyi Folder";
+  });
+
+  // =========================================================================
+  // 11. BUTANG BAR ALATAN, PENUKAR MOD & CARIAN
+  // =========================================================================
+  document.getElementById("btnModeTapak").addEventListener("click", () => setPlanMode("tapak"));
+  document.getElementById("btnModeFire").addEventListener("click", () => setPlanMode("fire"));
+
+  document.getElementById("btnViewDefault").addEventListener("click", () => {
+    viewMode = "default";
+    document.getElementById("btnViewDefault").classList.add("active");
+    document.getElementById("btnViewTop").classList.remove("active");
+    if (selectedRoomObj) {
+      focusOnRoom(selectedRoomObj);
+    } else if (selectedBlockId) {
+      focusOnBlock(selectedBlockId);
+    } else {
+      Object.assign(targetCamera, activePlanMode === "fire" ? DEFAULT_CAMERA_FIRE : DEFAULT_CAMERA_TAPAK);
+    }
+  });
+
+  document.getElementById("btnViewTop").addEventListener("click", () => {
+    viewMode = "top";
+    document.getElementById("btnViewTop").classList.add("active");
+    document.getElementById("btnViewDefault").classList.remove("active");
+    targetCamera.yaw = TOP_CAMERA.yaw;
+    targetCamera.pitch = TOP_CAMERA.pitch;
+    if (!selectedBlockId && !selectedRoomObj) {
+      targetCamera.targetX = TOP_CAMERA.targetX;
+      targetCamera.targetZ = TOP_CAMERA.targetZ;
+      targetCamera.distance = TOP_CAMERA.distance;
+    }
+  });
+
+  document.getElementById("btnToggleRoofs").addEventListener("click", function () {
+    hideRoofs = !hideRoofs;
+    this.classList.toggle("roof-hidden", hideRoofs);
+    this.innerHTML = hideRoofs ? `<span>🏠</span> Papar Bumbung` : `<span>🏚️</span> Sembunyi Bumbung`;
+  });
+
+  document.getElementById("btnToggleLabels").addEventListener("click", function () {
+    showLabels = !showLabels;
+    this.classList.toggle("active", showLabels);
+  });
+
+  document.getElementById("btnZoomIn").addEventListener("click", () => {
+    targetCamera.distance = Math.max(36, targetCamera.distance * 0.8);
+  });
+
+  document.getElementById("btnZoomOut").addEventListener("click", () => {
+    targetCamera.distance = Math.min(580, targetCamera.distance * 1.25);
+  });
+
+  document.getElementById("btnCloseInfo").addEventListener("click", () => {
+    selectedBlockId = null;
+    selectedRoomObj = null;
+    document.getElementById("infoPanel").classList.add("hidden");
+    updateActiveButtons();
+  });
+
+  document.getElementById("btnFocusWholeBlock").addEventListener("click", () => {
+    if (selectedBlockId) focusOnBlock(selectedBlockId);
+  });
+
+  document.getElementById("btnViewFullEscape").addEventListener("click", () => {
+    if (!selectedBlockId) return;
+    const b = BLOCK_DATA[selectedBlockId];
+    targetCamera.targetX = (b.x + 115) * 0.45;
+    targetCamera.targetZ = (b.z - 5) * 0.55;
+    targetCamera.distance = 225;
+    if (viewMode !== "top") {
+      targetCamera.pitch = 0.82;
+      targetCamera.yaw = 0.25;
+    }
+  });
+
+  document.getElementById("btnClearRoomFocus").addEventListener("click", () => {
+    if (selectedBlockId) focusOnBlock(selectedBlockId);
+  });
+
+  const searchInput = document.getElementById("searchInput");
+  const searchDropdown = document.getElementById("searchDropdown");
+  const btnClearSearch = document.getElementById("btnClearSearch");
+
+  function handleSearchUpdate(val) {
+    searchQuery = val;
+    const q = searchQuery.trim().toLowerCase();
+    btnClearSearch.style.display = q.length > 0 ? "block" : "none";
+
+    updateActiveButtons();
+
+    if (selectedBlockId) {
+      renderInfoPanel(BLOCK_DATA[selectedBlockId]);
+    }
+
+    if (q.length === 0) {
+      searchDropdown.style.display = "none";
+      return;
+    }
+
+    const matches = ROOM_INDEX.filter(r =>
+      r.type !== "tangga" &&
+      (r.name.toLowerCase().includes(q) || `blok ${r.blockCode.toLowerCase()}`.includes(q))
+    ).slice(0, 14);
+
+    if (matches.length === 0) {
+      searchDropdown.style.display = "none";
+      return;
+    }
+
+    searchDropdown.innerHTML = "";
+    matches.forEach(room => {
+      const item = document.createElement("div");
+      item.className = "search-result-item";
+      item.innerHTML = `
+        <div>
+          <strong style="color:#fff;">${room.name}</strong>
+          <div style="font-size:9.5px;color:#94a3b8;">${room.floorTitle}</div>
+        </div>
+        <span class="search-result-badge">BLOK ${room.blockCode}</span>
+      `;
+      item.addEventListener("click", () => {
+        searchDropdown.style.display = "none";
+        focusOnRoom(room);
+      });
+      searchDropdown.appendChild(item);
+    });
+    searchDropdown.style.display = "block";
+  }
+
+  searchInput.addEventListener("input", e => handleSearchUpdate(e.target.value));
+
+  btnClearSearch.addEventListener("click", () => {
+    searchInput.value = "";
+    handleSearchUpdate("");
+    searchInput.focus();
+  });
+
+  document.addEventListener("click", e => {
+    if (!e.target.closest(".search-wrap")) {
+      searchDropdown.style.display = "none";
+    }
+  });
+
+  init3DLabels();
+  setPlanMode("tapak");
+  window.onload = function () {
+    requestAnimationFrame(render);
+  };
+})();
+</script>
+</body>
+</html>
